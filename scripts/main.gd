@@ -35,7 +35,7 @@ func _setup_environment() -> void:
     sun.name = "Sun"
     sun.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
     sun.light_energy = 1.1
-    sun.shadow_enabled = true
+    sun.shadow_enabled = false
     add_child(sun)
 
 
