@@ -14,7 +14,7 @@ var district_stats: Dictionary = {}
 
 func _ready() -> void:
     _setup_environment()
-    _build_district()
+    _build_city()
     _create_player()
     _create_touch_controls()
 
@@ -48,7 +48,7 @@ func _build_district() -> void:
 func _create_player() -> void:
     player = PlayerScript.new()
     player.name = "Player"
-    player.position = Vector3(0.0, 0.1, 12.0)
+    player.position = Vector3(230.0, 0.3, 6.0)
     add_child(player)
 
 
@@ -62,3 +62,9 @@ func _create_touch_controls() -> void:
     layer.add_child(touch_controls)
 
     player.controls = touch_controls
+
+
+func _build_city() -> void:
+    var city := load("res://scenes/city.tscn").instantiate()
+    city.name = "City"
+    add_child(city)
