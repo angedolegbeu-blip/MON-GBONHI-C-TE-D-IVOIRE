@@ -6,7 +6,7 @@ config_version=5
 config/name="Mon Gbonhi - Côte d'Ivoire"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [display]
 
