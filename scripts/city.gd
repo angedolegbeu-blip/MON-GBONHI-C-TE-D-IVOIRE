@@ -1,0 +1,438 @@
+extends Node3D
+
+const DEMO_CAMERA := false
+const WITH_ENVIRONMENT := false
+const SEED := 2026
+
+const BRIDGE_Y := 8.0
+const FLAT_HALF := 110.0
+const RAMP_END := 170.0
+const DECK_W := 16.0
+
+# x1, z1, x2, z2, largeur
+const ROADS := [
+	[-300.0, -120.0, -60.0, -120.0, 12.0],
+	[60.0, -120.0, 300.0, -120.0, 12.0],
+	[-300.0, 120.0, -60.0, 120.0, 12.0],
+	[60.0, 120.0, 300.0, 120.0, 12.0],
+	[-200.0, -300.0, -200.0, 300.0, 12.0],
+	[200.0, -300.0, 200.0, 300.0, 12.0],
+	[-300.0, 0.0, -170.0, 0.0, 16.0],
+	[170.0, 0.0, 300.0, 0.0, 16.0],
+	[-100.0, -300.0, -100.0, 300.0, 12.0],
+	[100.0, -300.0, 100.0, 300.0, 12.0],
+]
+
+# couleur du mur, couleur des vitres
+const PALETTE := [
+	[Color(0.92, 0.9, 0.85), Color(0.15, 0.25, 0.35)],
+	[Color(0.85, 0.85, 0.88), Color(0.1, 0.18, 0.28)],
+	[Color(0.9, 0.55, 0.3), Color(0.15, 0.15, 0.2)],
+	[Color(0.95, 0.95, 0.95), Color(0.12, 0.3, 0.4)],
+	[Color(0.3, 0.45, 0.55), Color(0.65, 0.8, 0.9)],
+	[Color(0.7, 0.62, 0.5), Color(0.2, 0.2, 0.22)],
+]
+
+const BUILDING_SHADER := """
+shader_type spatial;
+uniform vec4 wall_color : source_color = vec4(0.85, 0.82, 0.75, 1.0);
+uniform vec4 glass_color : source_color = vec4(0.12, 0.2, 0.3, 1.0);
+varying vec3 v_pos;
+varying vec3 v_nrm;
+void vertex() {
+	v_pos = VERTEX;
+	v_nrm = NORMAL;
+}
+void fragment() {
+	vec3 col = wall_color.rgb;
+	float win = 0.0;
+	if (abs(v_nrm.y) < 0.5) {
+		float u = abs(v_nrm.x) > 0.5 ? v_pos.z : v_pos.x;
+		vec2 f = fract(vec2(u / 3.2, v_pos.y / 3.6));
+		win = step(0.18, f.x) * step(f.x, 0.82) * step(0.28, f.y) * step(f.y, 0.78);
+		col = mix(wall_color.rgb, glass_color.rgb, win);
+	}
+	ALBEDO = col;
+	ROUGHNESS = mix(0.85, 0.15, win);
+	METALLIC = win * 0.3;
+	EMISSION = glass_color.rgb * win * 0.12;
+}
+"""
+
+
+class AutoCar extends Node3D:
+	const BRIDGE_Y := 8.0
+	const FLAT_HALF := 110.0
+	const RAMP_END := 170.0
+	var path: Array = []
+	var idx := 1
+	var top_speed := 12.0
+	var cur_speed := 0.0
+	var on_bridge := false
+	var lidar: Node3D
+	var peers: Array = []
+
+	static func ground_h(x: float) -> float:
+		var ax := absf(x)
+		if ax <= FLAT_HALF:
+			return BRIDGE_Y
+		if ax >= RAMP_END:
+			return 0.08
+		return lerpf(BRIDGE_Y, 0.08, (ax - FLAT_HALF) / (RAMP_END - FLAT_HALF))
+
+	func _process(delta: float) -> void:
+		if path.is_empty():
+			return
+		var tgt: Vector3 = path[idx]
+		var p2 := Vector2(position.x, position.z)
+		var to := Vector2(tgt.x, tgt.z) - p2
+		if to.length() < 2.0:
+			idx = (idx + 1) % path.size()
+			return
+		var dir := to.normalized()
+		var want := top_speed
+		for c in peers:
+			if c == self:
+				continue
+			var rel := Vector2(c.position.x, c.position.z) - p2
+			var ahead := rel.dot(dir)
+			if ahead > 0.0 and ahead < 11.0 and absf(rel.x * dir.y - rel.y * dir.x) < 2.4:
+				want = 0.0
+				break
+		cur_speed = move_toward(cur_speed, want, 18.0 * delta)
+		position.x += dir.x * cur_speed * delta
+		position.z += dir.y * cur_speed * delta
+		var slope := 0.0
+		if on_bridge:
+			position.y = ground_h(position.x)
+			slope = ground_h(position.x + dir.x) - ground_h(position.x)
+		else:
+			position.y = 0.08
+		var dir3 := Vector3(dir.x, slope, dir.y).normalized()
+		var tb := Basis.looking_at(dir3, Vector3.UP)
+		basis = Basis(Quaternion(basis).slerp(Quaternion(tb), clampf(7.0 * delta, 0.0, 1.0)))
+		if lidar:
+			lidar.rotate_y(9.0 * delta)
+
+
+var _rng := RandomNumberGenerator.new()
+var _bmats: Array[ShaderMaterial] = []
+var _road_mat: StandardMaterial3D
+var _line_mat: StandardMaterial3D
+var _white_mat: StandardMaterial3D
+var _glass_mat: StandardMaterial3D
+var _tire_mat: StandardMaterial3D
+var _light_mat: StandardMaterial3D
+var _tail_mat: StandardMaterial3D
+var _lidar_mat: StandardMaterial3D
+var _teal_mat: StandardMaterial3D
+var _cars: Array = []
+var _placed: Array = []
+var _cam: Camera3D
+var _cam_angle := 0.0
+
+
+func _ready() -> void:
+	_rng.seed = SEED
+	_road_mat = _mat(Color(0.14, 0.14, 0.15), 0.95)
+	_line_mat = _mat(Color(0.95, 0.85, 0.3))
+	_white_mat = _mat(Color(0.93, 0.93, 0.92), 0.6)
+	_glass_mat = _mat(Color(0.05, 0.07, 0.1), 0.1, 0.5)
+	_tire_mat = _mat(Color(0.03, 0.03, 0.03))
+	_light_mat = _emit(Color(1.0, 0.95, 0.7))
+	_tail_mat = _emit(Color(1.0, 0.1, 0.1))
+	_lidar_mat = _mat(Color(0.1, 0.1, 0.12))
+	_teal_mat = _emit(Color(0.0, 1.0, 0.9))
+	if WITH_ENVIRONMENT:
+		_setup_environment()
+	_build_ground()
+	_build_roads()
+	_build_bridge()
+	_build_buildings()
+	_spawn_cars()
+	if DEMO_CAMERA:
+		_cam = Camera3D.new()
+		_cam.near = 0.5
+		_cam.far = 3000.0
+		_cam.fov = 65.0
+		add_child(_cam)
+		_cam.current = true
+
+
+func _process(delta: float) -> void:
+	if _cam:
+		_cam_angle += delta * 0.07
+		_cam.position = Vector3(cos(_cam_angle) * 300.0, 150.0, sin(_cam_angle) * 300.0)
+		_cam.look_at(Vector3(0.0, 20.0, 0.0))
+
+
+func _mat(c: Color, rough := 0.9, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+func _emit(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 2.0
+	return m
+
+
+func _box(pos: Vector3, size: Vector3, mat: Material, collide := true, parent: Node = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	var p: Node = parent if parent else self
+	p.add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = size
+		cs.shape = sh
+		body.add_child(cs)
+		mi.add_child(body)
+	return mi
+
+
+func _setup_environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.25, 0.5, 0.85)
+	sky_mat.sky_horizon_color = Color(0.75, 0.85, 0.95)
+	sky_mat.ground_horizon_color = Color(0.75, 0.85, 0.95)
+	sky_mat.ground_bottom_color = Color(0.4, 0.5, 0.4)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50.0, 35.0, 0.0)
+	sun.light_energy = 1.2
+	sun.shadow_enabled = false
+	add_child(sun)
+
+
+func _build_ground() -> void:
+	var grass := _mat(Color(0.28, 0.5, 0.22))
+	_box(Vector3(-775.0, -1.0, 0.0), Vector3(1450.0, 2.0, 3000.0), grass)
+	_box(Vector3(775.0, -1.0, 0.0), Vector3(1450.0, 2.0, 3000.0), grass)
+	_box(Vector3(0.0, -5.0, 0.0), Vector3(100.0, 2.0, 3000.0), _mat(Color(0.2, 0.18, 0.15)))
+	var water := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(100.0, 3000.0)
+	water.mesh = pm
+	water.material_override = _mat(Color(0.08, 0.33, 0.45), 0.1, 0.3)
+	water.position = Vector3(0.0, -1.2, 0.0)
+	add_child(water)
+
+
+func _build_roads() -> void:
+	for r in ROADS:
+		var a := Vector2(r[0], r[1])
+		var b := Vector2(r[2], r[3])
+		var w: float = r[4]
+		var length := a.distance_to(b)
+		var mid := (a + b) / 2.0
+		var horizontal := absf(b.y - a.y) < 0.01
+		var top := 0.06 if horizontal else 0.10
+		var size := Vector3(length, 0.2, w) if horizontal else Vector3(w, 0.2, length)
+		_box(Vector3(mid.x, top - 0.1, mid.y), size, _road_mat)
+		var lsize := Vector3(length, 0.02, 0.3) if horizontal else Vector3(0.3, 0.02, length)
+		_box(Vector3(mid.x, top + 0.01, mid.y), lsize, _line_mat, false)
+
+
+func _build_bridge() -> void:
+	var ramp_x := RAMP_END - FLAT_HALF
+	# tablier
+	_box(Vector3(0.0, BRIDGE_Y - 0.6, 0.0), Vector3(FLAT_HALF * 2.0, 1.2, DECK_W), _road_mat)
+	_box(Vector3(0.0, BRIDGE_Y + 0.02, 0.0), Vector3(FLAT_HALF * 2.0, 0.04, 0.3), _line_mat, false)
+	for sz in [-1.0, 1.0]:
+		_box(Vector3(0.0, BRIDGE_Y + 0.4, sz * (DECK_W / 2.0 - 0.25)), Vector3(FLAT_HALF * 2.0, 0.8, 0.5), _white_mat)
+	# rampes d'accès
+	var ang := atan2(BRIDGE_Y, ramp_x)
+	var rlen := sqrt(ramp_x * ramp_x + BRIDGE_Y * BRIDGE_Y)
+	for s in [-1.0, 1.0]:
+		var rot: float = -s * ang
+		var up := Vector3(-sin(rot), cos(rot), 0.0)
+		var top_center := Vector3(s * (FLAT_HALF + ramp_x / 2.0), BRIDGE_Y / 2.0, 0.0)
+		var ramp := _box(top_center - up * 0.6, Vector3(rlen, 1.2, DECK_W), _road_mat)
+		ramp.rotation.z = rot
+		var fill := MeshInstance3D.new()
+		var prism := PrismMesh.new()
+		prism.size = Vector3(ramp_x, BRIDGE_Y, DECK_W - 0.4)
+		prism.left_to_right = 0.0 if s > 0.0 else 1.0
+		fill.mesh = prism
+		fill.material_override = _mat(Color(0.6, 0.6, 0.58))
+		fill.position = Vector3(top_center.x, BRIDGE_Y / 2.0 - 0.7, 0.0)
+		add_child(fill)
+	# piliers
+	for sx in [-75.0, 75.0]:
+		for sz in [-5.0, 5.0]:
+			_box(Vector3(sx, (BRIDGE_Y - 1.2) / 2.0, sz), Vector3(3.0, BRIDGE_Y - 1.2, 3.0), _white_mat)
+	# pylône unique + fondation
+	_box(Vector3(0.0, -2.0, -11.0), Vector3(12.0, 8.0, 10.0), _white_mat)
+	_box(Vector3(0.0, 40.0, -11.0), Vector3(6.0, 84.0, 4.0), _white_mat)
+	_box(Vector3(0.0, BRIDGE_Y - 0.6, -10.0), Vector3(8.0, 1.2, 4.0), _white_mat)
+	# haubans en éventail
+	var cable_mat := _mat(Color(0.95, 0.95, 0.95), 0.5)
+	for side in [-1.0, 1.0]:
+		for i in 12:
+			var ax: float = side * (8.0 + i * 8.0)
+			var top := Vector3(side * 2.5, 80.0 - i * 2.4, -11.0)
+			for az in [-7.0, 7.0]:
+				_cable(top, Vector3(ax, BRIDGE_Y + 0.5, az), cable_mat)
+
+
+func _cable(a: Vector3, b: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.12
+	cm.bottom_radius = 0.12
+	cm.height = a.distance_to(b)
+	cm.radial_segments = 6
+	cm.rings = 0
+	mi.mesh = cm
+	mi.material_override = mat
+	var y := (b - a).normalized()
+	var helper := Vector3.UP if absf(y.y) < 0.99 else Vector3.RIGHT
+	var x := helper.cross(y).normalized()
+	var z := x.cross(y).normalized()
+	mi.basis = Basis(x, y, z)
+	mi.position = (a + b) / 2.0
+	add_child(mi)
+
+
+func _dist_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+func _is_free(px: float, pz: float, w: float, d: float) -> bool:
+	if absf(px) - w * 0.5 < 56.0:
+		return false
+	if absf(px) < 180.0 + w * 0.5 and absf(pz) - d * 0.5 < 14.0:
+		return false
+	var p := Vector2(px, pz)
+	for r in ROADS:
+		var dist := _dist_seg(p, Vector2(r[0], r[1]), Vector2(r[2], r[3]))
+		var rw: float = r[4]
+		if dist < rw * 0.5 + maxf(w, d) * 0.71 + 4.0:
+			return false
+	for q in _placed:
+		if absf(px - q[0]) < (w + q[2]) * 0.5 + 4.0 and absf(pz - q[1]) < (d + q[3]) * 0.5 + 4.0:
+			return false
+	return true
+
+
+func _build_buildings() -> void:
+	var shader := Shader.new()
+	shader.code = BUILDING_SHADER
+	for pal in PALETTE:
+		var m := ShaderMaterial.new()
+		m.shader = shader
+		m.set_shader_parameter("wall_color", pal[0])
+		m.set_shader_parameter("glass_color", pal[1])
+		_bmats.append(m)
+	var count := 0
+	var tries := 0
+	while count < 95 and tries < 4000:
+		tries += 1
+		var w := _rng.randf_range(14.0, 30.0)
+		var d := _rng.randf_range(14.0, 30.0)
+		var px := _rng.randf_range(-290.0, 290.0)
+		var pz := _rng.randf_range(-290.0, 290.0)
+		if not _is_free(px, pz, w, d):
+			continue
+		var roll := _rng.randf()
+		var h := 0.0
+		if roll < 0.65:
+			h = _rng.randf_range(12.0, 34.0)
+		elif roll < 0.93:
+			h = _rng.randf_range(34.0, 70.0)
+		else:
+			h = _rng.randf_range(70.0, 115.0)
+		var mat: Material = _bmats[_rng.randi() % _bmats.size()]
+		_box(Vector3(px, h / 2.0, pz), Vector3(w, h, d), mat)
+		if h > 34.0 and _rng.randf() < 0.6:
+			var h2 := h * 0.3
+			_box(Vector3(px, h + h2 / 2.0, pz), Vector3(w * 0.62, h2, d * 0.62), mat)
+		_placed.append([px, pz, w, d])
+		count += 1
+
+
+func _make_car(color: Color) -> AutoCar:
+	var car := AutoCar.new()
+	var body_mat := _mat(color, 0.35, 0.4)
+	_box(Vector3(0.0, 0.7, 0.0), Vector3(1.9, 0.8, 4.4), body_mat, false, car)
+	_box(Vector3(0.0, 1.4, 0.2), Vector3(1.6, 0.65, 2.3), _glass_mat, false, car)
+	_box(Vector3(-0.9, 0.38, 0.0), Vector3(0.3, 0.76, 3.3), _tire_mat, false, car)
+	_box(Vector3(0.9, 0.38, 0.0), Vector3(0.3, 0.76, 3.3), _tire_mat, false, car)
+	_box(Vector3(0.0, 0.75, -2.21), Vector3(1.6, 0.18, 0.05), _light_mat, false, car)
+	_box(Vector3(0.0, 0.75, 2.21), Vector3(1.6, 0.18, 0.05), _tail_mat, false, car)
+	var lid := _box(Vector3(0.0, 1.85, 0.2), Vector3(0.35, 0.2, 0.35), _lidar_mat, false, car)
+	_box(Vector3(0.0, 0.12, 0.0), Vector3(0.5, 0.06, 0.06), _teal_mat, false, lid)
+	car.lidar = lid
+	return car
+
+
+func _spawn_cars() -> void:
+	var colors := [
+		Color(0.95, 0.95, 0.95), Color(0.1, 0.1, 0.12), Color(0.8, 0.1, 0.1),
+		Color(0.95, 0.6, 0.1), Color(0.15, 0.4, 0.85), Color(0.6, 0.62, 0.66),
+	]
+	var lines: Array = [[Vector2(-292.0, 0.0), Vector2(292.0, 0.0), true, 7]]
+	for i in ROADS.size():
+		if i == 6 or i == 7:
+			continue
+		var r = ROADS[i]
+		var ra := Vector2(r[0], r[1])
+		var rb := Vector2(r[2], r[3])
+		var rd := (rb - ra).normalized()
+		var n := 2 if ra.distance_to(rb) < 300.0 else 3
+		lines.append([ra + rd * 10.0, rb - rd * 10.0, false, n])
+	for ln in lines:
+		var a: Vector2 = ln[0]
+		var b: Vector2 = ln[1]
+		var n: int = ln[3]
+		var d := (b - a).normalized()
+		var right := Vector2(-d.y, d.x)
+		var path := [
+			Vector3(a.x + right.x * 3.0, 0.0, a.y + right.y * 3.0),
+			Vector3(b.x + right.x * 3.0, 0.0, b.y + right.y * 3.0),
+			Vector3(b.x - right.x * 3.0, 0.0, b.y - right.y * 3.0),
+			Vector3(a.x - right.x * 3.0, 0.0, a.y - right.y * 3.0),
+		]
+		for k in n:
+			var car := _make_car(colors[_rng.randi() % colors.size()])
+			car.path = path
+			car.on_bridge = ln[2]
+			car.peers = _cars
+			car.top_speed = _rng.randf_range(9.0, 15.0)
+			var t := (float(k) + _rng.randf() * 0.5) / float(n)
+			var start: Vector3
+			if k % 2 == 0:
+				car.idx = 1
+				start = path[0].lerp(path[1], t)
+			else:
+				car.idx = 3
+				start = path[2].lerp(path[3], t)
+			car.position = start
+			var head: Vector3 = path[car.idx] - start
+			head.y = 0.0
+			car.basis = Basis.looking_at(head.normalized(), Vector3.UP)
+			add_child(car)
+			_cars.append(car)
