@@ -118,4 +118,70 @@ func _make_stall(root: Node3D, x: float, z: float, awning: Color) -> void:
 	body.add_child(LP.box(Vector3(0.6, 0.3, 0.6), Color(0.3, 0.7, 0.2), Vector3(0.6, 1.05, 0)))
 
 
-func _build_trees(root: Node3D, rng: RandomNumberGenerator
+func _build_trees(root: Node3D, rng: RandomNumberGenerator) -> int:
+	var count := 0
+	var coords := [-54.0, -36.0, -18.0, 18.0, 36.0, 54.0]
+	for c in coords:
+		for side in [-6.5, 6.5]:
+			_make_tree(root, Vector3(c, 0, side), rng.randf() < 0.5, rng)
+			_make_tree(root, Vector3(side, 0, c), rng.randf() < 0.5, rng)
+			count += 2
+	_make_baobab(root, Vector3(24.0, 0, 15.0))
+	return count + 1
+
+
+func _make_tree(root: Node3D, pos: Vector3, palm: bool, rng: RandomNumberGenerator) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	root.add_child(body)
+	LP.add_cylinder_collider(body, 0.3, 3.0, Vector3(0, 1.5, 0))
+	var trunk := Color(0.38, 0.25, 0.14)
+	if palm:
+		body.add_child(LP.cylinder(0.18, 0.28, 5.5, trunk, Vector3(0, 2.75, 0)))
+		var green := Color(0.15, 0.5, 0.2)
+		for f in range(6):
+			var pivot := Node3D.new()
+			pivot.position = Vector3(0, 5.5, 0)
+			pivot.rotation.y = float(f) * TAU / 6.0
+			var frond := LP.box(Vector3(0.35, 0.08, 2.8), green, Vector3(0, 0, 1.3))
+			frond.rotation.x = 0.35
+			pivot.add_child(frond)
+			body.add_child(pivot)
+	else:
+		body.add_child(LP.cylinder(0.25, 0.35, 2.6, trunk, Vector3(0, 1.3, 0)))
+		var g := Color(0.18 + rng.randf() * 0.1, 0.5 + rng.randf() * 0.15, 0.2)
+		body.add_child(LP.sphere(2.0, g, Vector3(0, 3.6, 0)))
+		body.add_child(LP.sphere(1.4, g.lightened(0.1), Vector3(0.8, 4.4, 0.4)))
+
+
+func _make_baobab(root: Node3D, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Baobab"
+	body.position = pos
+	root.add_child(body)
+	LP.add_cylinder_collider(body, 1.6, 6.0, Vector3(0, 3.0, 0))
+	body.add_child(LP.cylinder(1.0, 1.6, 6.0, Color(0.5, 0.4, 0.33), Vector3(0, 3.0, 0), 8))
+	var g := Color(0.25, 0.45, 0.2)
+	body.add_child(LP.sphere(1.8, g, Vector3(-1.4, 7.0, 0.3)))
+	body.add_child(LP.sphere(1.8, g, Vector3(1.4, 7.2, -0.3)))
+	body.add_child(LP.sphere(1.5, g.lightened(0.1), Vector3(0, 8.0, 0)))
+
+
+func _build_vehicles(root: Node3D) -> int:
+	_make_car(root, Vector3(-18.0, 0, -2.6), Color(0.97, 0.5, 0.0))
+	_make_car(root, Vector3(22.0, 0, 2.6), Color(0.95, 0.8, 0.2))
+	return 2
+
+
+func _make_car(root: Node3D, pos: Vector3, color: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	root.add_child(body)
+	body.add_child(LP.box(Vector3(4.2, 0.9, 1.9), color, Vector3(0, 0.75, 0)))
+	body.add_child(LP.box(Vector3(2.2, 0.8, 1.7), Color(0.9, 0.9, 0.88), Vector3(-0.2, 1.55, 0)))
+	LP.add_box_collider(body, Vector3(4.2, 1.6, 1.9), Vector3(0, 0.8, 0))
+	for wx in [-1.4, 1.4]:
+		for wz in [-0.95, 0.95]:
+			var wheel := LP.cylinder(0.4, 0.4, 0.3, Color(0.08, 0.08, 0.08), Vector3(wx, 0.4, wz), 8)
+			wheel.rotation.x = PI / 2.0
+			body.add_child(wheel)
