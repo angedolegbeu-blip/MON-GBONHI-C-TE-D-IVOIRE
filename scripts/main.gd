@@ -65,6 +65,6 @@ func _create_touch_controls() -> void:
 
 
 func _build_city() -> void:
-    var city := load("res://scenes/city.tscn").instantiate()
+    var city: Node = load("res://scenes/city.tscn").instantiate()
     city.name = "City"
     add_child(city)
