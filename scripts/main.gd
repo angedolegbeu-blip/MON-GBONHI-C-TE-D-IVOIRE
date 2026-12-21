@@ -20,22 +20,33 @@ func _ready() -> void:
 
 
 func _setup_environment() -> void:
-	var world_environment := WorldEnvironment.new()
-	var environment := Environment.new()
-	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	environment.sky.sky_material = ProceduralSkyMaterial.new()
-	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.78, 0.86)
-	environment.ambient_light_energy = 0.8
-	world_environment.environment = environment
-	add_child(world_environment)
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.22, 0.47, 0.82)
+	sky_material.sky_horizon_color = Color(0.8, 0.82, 0.83)
+	sky_material.ground_horizon_color = Color(0.8, 0.82, 0.83)
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sky_material
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.7, 0.76, 0.88)
+	env.ambient_light_energy = 0.6
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.8, 0.82, 0.83)
+	env.fog_density = 0.003
+	env.fog_sky_affect = 0.0
+	world_env.environment = env
+	add_child(world_env)
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-50.0, -35.0, 0.0)
-	sun.light_energy = 1.1
-	sun.shadow_enabled = false
+	sun.rotation_degrees = Vector3(-45.0, -35.0, 0.0)
+	sun.light_color = Color(1.0, 0.92, 0.78)
+	sun.light_energy = 1.2
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
 
 
@@ -43,6 +54,12 @@ func _build_district() -> void:
 	var builder = DistrictBuilder.new()
 	district_stats = builder.build(self)
 	print("MON-GBONHI : quartier construit - ", district_stats)
+
+
+func _build_city() -> void:
+	var city: Node = load("res://scenes/city.tscn").instantiate()
+	city.name = "City"
+	add_child(city)
 
 
 func _create_player() -> void:
@@ -62,9 +79,3 @@ func _create_touch_controls() -> void:
 	layer.add_child(touch_controls)
 
 	player.controls = touch_controls
-
-
-func _build_city() -> void:
-	var city: Node = load("res://scenes/city.tscn").instantiate()
-	city.name = "City"
-	add_child(city)
