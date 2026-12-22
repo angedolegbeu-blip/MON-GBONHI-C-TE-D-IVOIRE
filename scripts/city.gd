@@ -326,6 +326,8 @@ func _is_free(px: float, pz: float, w: float, d: float) -> bool:
 		return false
 	if absf(px) < 180.0 + w * 0.5 and absf(pz) - d * 0.5 < 14.0:
 		return false
+	if px + w * 0.5 > 110.0 and px - w * 0.5 < 190.0 and pz + d * 0.5 > 16.0 and pz - d * 0.5 < 110.0:
+		return false
 	var p := Vector2(px, pz)
 	for r in ROADS:
 		var dist := _dist_seg(p, Vector2(r[0], r[1]), Vector2(r[2], r[3]))
