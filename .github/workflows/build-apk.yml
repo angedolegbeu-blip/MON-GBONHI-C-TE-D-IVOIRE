@@ -46,11 +46,13 @@ jobs:
           mv "$HOME/tpl/templates" "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_BUILD}"
           godot --version
 
-      - name: Configurer l'export Android (keystore de debug)
+      - name: Configurer l'export Android (clé fixe)
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
-          keytool -genkeypair -v -keystore "$HOME/debug.keystore" -storepass android \
-            -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+          test -n "$ANDROID_KEYSTORE" || { echo "Secret ANDROID_KEYSTORE manquant"; exit 1; }
+          echo "$ANDROID_KEYSTORE" | base64 -d > "$HOME/debug.keystore"
+          keytool -list -keystore "$HOME/debug.keystore" -storepass android
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-${GODOT_VERSION}.tres" <<SETTINGS
           [gd_resource type="EditorSettings" format=3]
