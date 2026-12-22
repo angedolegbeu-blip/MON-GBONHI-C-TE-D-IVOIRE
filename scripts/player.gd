@@ -153,8 +153,11 @@ func _physics_process(delta: float) -> void:
 
     var move := _read_move()
     var dir := Basis(Vector3.UP, _yaw) * Vector3(move.x, 0.0, move.y)
-    velocity.x = dir.x * SPEED
-    velocity.z = dir.z * SPEED
+    var speed := SPEED
+    if controls != null and controls.sprint_held:
+        speed = SPEED * 1.7
+    velocity.x = dir.x * speed
+    velocity.z = dir.z * speed
     if is_on_floor():
         velocity.y = 0.0
         if _wants_jump():
