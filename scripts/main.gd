@@ -16,6 +16,7 @@ func _ready() -> void:
 	_build_district()
 	_build_city()
 	_create_player()
+	_build_quartier()
 	_create_touch_controls()
 
 
@@ -79,3 +80,14 @@ func _create_touch_controls() -> void:
 	layer.add_child(touch_controls)
 
 	player.controls = touch_controls
+
+
+func _build_quartier() -> void:
+	# L'ancien nom flottant est remplacé par l'affiche du carrefour.
+	for child in get_children():
+		if child is Label3D and child.text == "YOPOUGON":
+			child.queue_free()
+	var quartier: Node3D = load("res://scripts/quartier_marche.gd").new()
+	quartier.name = "Quartier"
+	quartier.player = player
+	add_child(quartier)
