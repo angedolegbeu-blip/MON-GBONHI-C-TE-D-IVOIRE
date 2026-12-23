@@ -100,3 +100,13 @@ func _build_quartier() -> void:
 	quartier.name = "Quartier"
 	quartier.player = player
 	add_child(quartier)
+var gps: Label
+func _process(_delta):
+	if gps == null:
+		var calque := CanvasLayer.new()
+		add_child(calque)
+		gps = Label.new()
+		gps.position = Vector2(300, 20)
+		gps.add_theme_font_size_override("font_size", 32)
+		calque.add_child(gps)
+	gps.text = "X %d   Z %d" % [player.position.x, player.position.z]
