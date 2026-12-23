@@ -1,5 +1,7 @@
 extends Node3D
 
+const Vehicule = preload("res://scripts/vehicule.gd")
+
 const DEMO_CAMERA := false
 const WITH_ENVIRONMENT := false
 const SEED := 2026
@@ -376,26 +378,57 @@ func _build_buildings() -> void:
 		count += 1
 
 
-func _make_car(color: Color) -> AutoCar:
+# Modèles utilisés pour la circulation (voir vehicule.gd).
+const MODELES := ["taxi", "gros_4x4", "sportive", "berline_futur", "coupe_luxe", "gbaka", "supercar", "tout_terrain", "minicar", "taxi"]
+
+var _modeles := {} # un seul maillage par modèle, partagé entre les voitures
+
+
+func _make_car(type: String) -> AutoCar:
 	var car := AutoCar.new()
-	var body_mat := _mat(color, 0.35, 0.4)
-	_box(Vector3(0.0, 0.7, 0.0), Vector3(1.9, 0.8, 4.4), body_mat, false, car)
-	_box(Vector3(0.0, 1.4, 0.2), Vector3(1.6, 0.65, 2.3), _glass_mat, false, car)
-	_box(Vector3(-0.9, 0.38, 0.0), Vector3(0.3, 0.76, 3.3), _tire_mat, false, car)
-	_box(Vector3(0.9, 0.38, 0.0), Vector3(0.3, 0.76, 3.3), _tire_mat, false, car)
-	_box(Vector3(0.0, 0.75, -2.21), Vector3(1.6, 0.18, 0.05), _light_mat, false, car)
-	_box(Vector3(0.0, 0.75, 2.21), Vector3(1.6, 0.18, 0.05), _tail_mat, false, car)
-	var lid := _box(Vector3(0.0, 1.85, 0.2), Vector3(0.35, 0.2, 0.35), _lidar_mat, false, car)
-	_box(Vector3(0.0, 0.12, 0.0), Vector3(0.5, 0.06, 0.06), _teal_mat, false, lid)
-	car.lidar = lid
+	if not _modeles.has(type):
+		_modeles[type] = _fusionner(Vehicule.creer(type, null, false))
+	var copie: Node3D = _modeles[type].duplicate()
+	car.add_child(copie)
 	return car
 
 
+# Réunit carrosserie et roues en un seul maillage : beaucoup plus léger pour le téléphone.
+func _fusionner(source: Node3D) -> Node3D:
+	var outils := {}
+	var resultat := Node3D.new()
+	_ajouter_maillages(source, Transform3D.IDENTITY, outils, resultat)
+	var maillage := ArrayMesh.new()
+	for materiau in outils:
+		outils[materiau].set_material(materiau)
+		outils[materiau].commit(maillage)
+	var instance := MeshInstance3D.new()
+	instance.mesh = maillage
+	instance.visibility_range_end = 220.0
+	resultat.add_child(instance)
+	source.free()
+	return resultat
+
+
+func _ajouter_maillages(noeud: Node3D, place: Transform3D, outils: Dictionary, resultat: Node3D) -> void:
+	for enfant in noeud.get_children():
+		var t: Transform3D = place * enfant.transform
+		if enfant is MeshInstance3D:
+			for i in enfant.mesh.get_surface_count():
+				var materiau: Material = enfant.mesh.surface_get_material(i)
+				if not outils.has(materiau):
+					outils[materiau] = SurfaceTool.new()
+				outils[materiau].append_from(enfant.mesh, i, t)
+		elif enfant is Label3D:
+			var texte: Label3D = enfant.duplicate()
+			texte.transform = t
+			texte.visibility_range_end = 60.0
+			resultat.add_child(texte)
+		else:
+			_ajouter_maillages(enfant, t, outils, resultat)
+
+
 func _spawn_cars() -> void:
-	var colors := [
-		Color(0.95, 0.95, 0.95), Color(0.1, 0.1, 0.12), Color(0.8, 0.1, 0.1),
-		Color(0.95, 0.6, 0.1), Color(0.15, 0.4, 0.85), Color(0.6, 0.62, 0.66),
-	]
 	var lines: Array = [[Vector2(-292.0, 0.0), Vector2(292.0, 0.0), true, 7]]
 	for i in ROADS.size():
 		if i == 6 or i == 7:
@@ -419,7 +452,7 @@ func _spawn_cars() -> void:
 			Vector3(a.x - right.x * 3.0, 0.0, a.y - right.y * 3.0),
 		]
 		for k in n:
-			var car := _make_car(colors[_rng.randi() % colors.size()])
+			var car := _make_car(MODELES[_rng.randi() % MODELES.size()])
 			car.path = path
 			car.on_bridge = ln[2]
 			car.peers = _cars
