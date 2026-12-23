@@ -272,6 +272,8 @@ func _build_bridge() -> void:
 		var top_center := Vector3(s * (FLAT_HALF + ramp_x / 2.0), BRIDGE_Y / 2.0, 0.0)
 		var ramp := _box(top_center - up * 0.6, Vector3(rlen, 1.2, DECK_W), _road_mat)
 		ramp.rotation.z = rot
+		for sz in [-1.0, 1.0]:
+		    _box(Vector3(0.0, 1.0, sz * (DECK_W / 2.0 - 0.25)), Vector3(rlen, 0.8, 0.5), _white_mat, true, ramp)
 		var fill := MeshInstance3D.new()
 		var prism := PrismMesh.new()
 		prism.size = Vector3(ramp_x, BRIDGE_Y, DECK_W - 0.4)
