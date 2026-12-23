@@ -61,6 +61,7 @@ func _build_city() -> void:
 	var city: Node = load("res://scenes/city.tscn").instantiate()
 	city.name = "City"
 	add_child(city)
+	add_child(load("res://scripts/vehicles.gd").new())
 
 
 func _create_player() -> void:
