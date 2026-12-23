@@ -18,6 +18,9 @@ func _ready() -> void:
 	_create_player()
 	_build_quartier()
 	_create_touch_controls()
+	var stade = load("res://scripts/stadium.gd").new()
+	stade.position = Vector3(0, 0, -90)
+	add_child(stade)
 
 
 func _setup_environment() -> void:
