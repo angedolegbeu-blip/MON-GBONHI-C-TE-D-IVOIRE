@@ -21,6 +21,10 @@ func _ready() -> void:
 	var stade = load("res://scripts/stadium.gd").new()
 	stade.position = Vector3(0, 0, -90)
 	add_child(stade)
+	var panneau = load("res://scripts/panneau.gd").new()
+	panneau.position = Vector3(9, 0, -50)
+	add_child(panneau)
+	stade.add_child(load("res://scripts/ambiance_stade.gd").new())
 
 
 func _setup_environment() -> void:
