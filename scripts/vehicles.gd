@@ -10,6 +10,7 @@ const GOLD := Color(0.78, 0.6, 0.2)
 
 var _data: Array = []
 var _others: Array = []
+var _waits := {}
 
 
 func _ready() -> void:
@@ -36,7 +37,6 @@ func _ready() -> void:
     var sport := _vehicle(4.5, 2.0, Color(0.7, 0.03, 0.05), Color(0.7, 0.03, 0.05), 0.5, 2.8, -0.3, 0.55, 0.4, true)
     _route(sport, 4.5, Vector2(-60, 0), Vector2(60, 0), 2.2, false, 0.75)
 
-    # Les voitures de la ville et les nôtres se voient entre elles.
     var city := get_parent().get_node_or_null("City")
     if city != null:
         _others = city.get("_cars")
@@ -98,8 +98,33 @@ func _height(x: float, bridge: bool) -> float:
     return lerpf(8.0, 0.08, clampf((absf(x) - 110.0) / 60.0, 0.0, 1.0))
 
 
+func _ahead(car: Node3D, other: Node3D, dir: Vector2, reach: float) -> bool:
+    if other == car or absf(other.position.y - car.position.y) > 3.0:
+        return false
+    var rel := Vector2(other.position.x - car.position.x, other.position.z - car.position.z)
+    var ahead := rel.dot(dir)
+    return ahead > 0.0 and ahead < reach and absf(rel.cross(dir)) < 2.4
+
+
+# Compte l'attente : entre 4 et 6 secondes, la voiture force le passage.
+func _wait(car: Node3D, stopped: bool, delta: float) -> bool:
+    var w: float = _waits.get(car, 0.0)
+    w = w + delta if stopped or w > 4.0 else 0.0
+    if w > 6.0:
+        w = 0.0
+    _waits[car] = w
+    return w > 4.0
+
+
 func _physics_process(delta: float) -> void:
     var player: Node3D = get_parent().get_node_or_null("Player")
+
+    # Débloque aussi les voitures de la ville.
+    for c in _others:
+        var speed = c.get("cur_speed")
+        if speed != null:
+            c.set("peers", [] if _wait(c, speed < 0.5, delta) else _others)
+
     for item in _data:
         var car: Node3D = item[0]
         var length: float = item[1]
@@ -111,19 +136,17 @@ func _physics_process(delta: float) -> void:
             item[3] = (item[3] + 1) % path.size()
             continue
         var dir := here.direction_to(target)
+        var reach := length / 2.0 + 6.0
 
-        var free := true
-        var obstacles: Array = _others.duplicate()
-        if player != null:
-            obstacles.append(player)
-        for other in obstacles:
-            if other == car or absf(other.position.y - car.position.y) > 3.0:
-                continue
-            var rel := Vector2(other.position.x, other.position.z) - here
-            var ahead := rel.dot(dir)
-            if ahead > 0.0 and ahead < length / 2.0 + 6.0 and absf(rel.cross(dir)) < 2.4:
-                free = false
+        var blocked := false
+        for other in _others:
+            if _ahead(car, other, dir, reach):
+                blocked = true
                 break
+        var forced := _wait(car, blocked, delta)
+        var free := forced or not blocked
+        if player != null and _ahead(car, player, dir, reach):
+            free = false
 
         car.rotation.y = atan2(-dir.y, dir.x)
         if not free:
