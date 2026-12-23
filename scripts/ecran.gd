@@ -4,7 +4,7 @@ extends Node3D
 var mur := Vector2.ZERO    # donné par main.gd, plus utilisé
 var devant := Vector2.ZERO # donné par main.gd, plus utilisé
 
-const IMAGES := ["ecran2.jpg", "ecran3.jpg", "ecran4.jpg", "ecran5.jpg"]
+const IMAGES := ["ecran1.jpg", "ecran2.jpg", "ecran3.jpg", "ecran4.jpg", "ecran5.jpg"]
 const DUREE := 5.0   # secondes par image
 const BAS := 0.8     # distance entre le sol et le bas de l'écran
 const HAUT := 31.0   # haut de l'écran
