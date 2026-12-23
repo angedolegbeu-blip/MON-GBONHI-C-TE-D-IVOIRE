@@ -19,7 +19,6 @@ func _ready() -> void:
 	_build_quartier()
 	_create_touch_controls()
 	var stade = load("res://scripts/stadium.gd").new()
-	var stade = load("res://scripts/stadium.gd").new()
 	stade.position = Vector3(361, 0, 1)
 	stade.rotation.y = -PI / 2
 	add_child(stade)
@@ -28,7 +27,10 @@ func _ready() -> void:
 	panneau.rotation.y = -PI / 2
 	add_child(panneau)
 	stade.add_child(load("res://scripts/ambiance_stade.gd").new())
-
+	var ecran = load("res://scripts/ecran.gd").new()
+	ecran.mur = Vector2(247, -36.8)
+	ecran.devant = Vector2(247, -16)
+	add_child(ecran)
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
