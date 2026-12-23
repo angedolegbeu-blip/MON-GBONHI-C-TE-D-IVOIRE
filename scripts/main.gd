@@ -62,6 +62,7 @@ func _build_city() -> void:
 	city.name = "City"
 	add_child(city)
 	add_child(load("res://scripts/vehicles.gd").new())
+	add_child(load("res://scripts/nature.gd").new())
 
 
 func _create_player() -> void:
