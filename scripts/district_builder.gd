@@ -172,8 +172,7 @@ func _make_baobab(root: Node3D, pos: Vector3) -> void:
 
 
 func _build_vehicles(root: Node3D) -> int:
-    _make_car(root, Vector3(-18.0, 0, -2.6), Color(0.97, 0.5, 0.0))
-    _make_car(root, Vector3(22.0, 0, 2.6), Color(0.95, 0.8, 0.2))
+
     return 2
 
 
