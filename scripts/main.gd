@@ -31,6 +31,7 @@ func _ready() -> void:
 	ecran.mur = Vector2(247, -36.8)
 	ecran.devant = Vector2(247, -16)
 	add_child(ecran)
+	add_child(load("res://scripts/conduite.gd").new())
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
