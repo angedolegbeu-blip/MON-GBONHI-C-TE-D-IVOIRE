@@ -1,8 +1,9 @@
 extends Node3D
 ## Grand panneau publicitaire, tourné vers +Z (vers le joueur qui arrive).
 
-const TAILLE := 10.0  # côté de l'affiche en mètres
-const PIED := 3.0     # hauteur des poteaux
+const TAILLE := 16.0  # côté de l'affiche en mètres
+const PIED := 4.0     # hauteur des poteaux
+const DECALAGE := 13.0  # déplacement vers la droite, hors de la route
 
 
 func _ready() -> void:
@@ -11,9 +12,9 @@ func _ready() -> void:
 	noir.albedo_color = Color(0.05, 0.05, 0.05)
 
 	# Cadre et poteaux
-	_boite(noir, Vector3(0, milieu, -0.2), Vector3(TAILLE + 0.6, TAILLE + 0.6, 0.3))
+	_boite(noir, Vector3(0, milieu, -0.6), Vector3(TAILLE + 1.0, TAILLE + 1.0, 1.1))
 	for cote in [-1, 1]:
-		_boite(noir, Vector3(cote * 4.0, PIED / 2, -0.2), Vector3(0.4, PIED, 0.4))
+		_boite(noir, Vector3(cote * TAILLE * 0.4, PIED / 2, -0.6), Vector3(0.8, PIED, 0.8))
 
 	# Affiche
 	var mat := StandardMaterial3D.new()
@@ -34,5 +35,5 @@ func _poser(forme: PrimitiveMesh, mat: Material, pos: Vector3) -> void:
 	forme.material = mat
 	var objet := MeshInstance3D.new()
 	objet.mesh = forme
-	objet.position = pos
+	objet.position = pos + Vector3(DECALAGE, 0, 0)
 	add_child(objet)
