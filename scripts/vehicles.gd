@@ -1,5 +1,5 @@
 extends Node3D
-## Dix véhicules low-poly qui roulent sur le pont et les routes.
+## Quinze véhicules low-poly qui roulent sur le pont et les routes.
 
 const LP = preload("res://scripts/lowpoly.gd")
 const Vehicule = preload("res://scripts/vehicule.gd")
@@ -22,6 +22,11 @@ func _ready() -> void:
         ["coupe_luxe", Vector2(200, -290), Vector2(200, 290), 3.0, false, 0.5],
         ["gros_4x4", Vector2(-290, 120), Vector2(-170, 120), 3.0, false, 0.7],
         ["sportive", Vector2(-60, 0), Vector2(60, 0), 2.2, false, 0.75],
+        ["gt_argent", Vector2(100, -290), Vector2(100, 290), 3.0, false, 0.9],
+        ["suv_pagne", Vector2(-100, -290), Vector2(-100, 290), 3.0, false, 0.15],
+        ["grand_coupe", Vector2(200, -290), Vector2(200, 290), 3.0, false, 0.05],
+        ["solaire", Vector2(60, -120), Vector2(290, -120), 3.0, false, 0.65],
+        ["camion_futur", Vector2(-290, 120), Vector2(290, 120), 3.0, true, 0.7],
     ]:
         var car := _vehicle(v[0])
         _route(car, car.get_meta("longueur"), v[1], v[2], v[3], v[4], v[5])
