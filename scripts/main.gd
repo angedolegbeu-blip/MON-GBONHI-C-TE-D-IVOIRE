@@ -27,6 +27,9 @@ func _ready() -> void:
 	panneau.rotation.y = -PI / 2
 	add_child(panneau)
 	stade.add_child(load("res://scripts/ambiance_stade.gd").new())
+	var cinema = load("res://scripts/cinema.gd").new()
+	cinema.position = Vector3(98, 0, -348)
+	add_child(cinema)
 	var ecran = load("res://scripts/ecran.gd").new()
 	ecran.mur = Vector2(247, -36.8)
 	ecran.devant = Vector2(247, -16)
