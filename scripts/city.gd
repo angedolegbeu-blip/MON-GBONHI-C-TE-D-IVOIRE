@@ -10,6 +10,7 @@ const BRIDGE_Y := 8.0
 const FLAT_HALF := 110.0
 const RAMP_END := 170.0
 const DECK_W := 16.0
+const BRIDGE_Z := 120.0 # le pont relie les deux routes coupées par la lagune
 
 # x1, z1, x2, z2, largeur
 const ROADS := [
@@ -21,6 +22,20 @@ const ROADS := [
 	[200.0, -300.0, 200.0, 300.0, 12.0],
 	[-300.0, 0.0, -170.0, 0.0, 16.0],
 	[170.0, 0.0, 300.0, 0.0, 16.0],
+	[-100.0, -300.0, -100.0, 300.0, 12.0],
+	[100.0, -300.0, 100.0, 300.0, 12.0],
+]
+
+# Routes dessinées. ROADS ci-dessus reste le plan des immeubles : ne pas le changer.
+const ROUTES := [
+	[-300.0, -120.0, -60.0, -120.0, 12.0],
+	[60.0, -120.0, 300.0, -120.0, 12.0],
+	[-300.0, 120.0, -170.0, 120.0, 16.0],
+	[170.0, 120.0, 300.0, 120.0, 16.0],
+	[-200.0, -300.0, -200.0, 300.0, 12.0],
+	[200.0, -300.0, 200.0, 300.0, 12.0],
+	[-300.0, 0.0, -100.0, 0.0, 16.0],
+	[100.0, 0.0, 300.0, 0.0, 16.0],
 	[-100.0, -300.0, -100.0, 300.0, 12.0],
 	[100.0, -300.0, 100.0, 300.0, 12.0],
 ]
@@ -242,7 +257,7 @@ func _build_ground() -> void:
 
 
 func _build_roads() -> void:
-	for r in ROADS:
+	for r in ROUTES:
 		var a := Vector2(r[0], r[1])
 		var b := Vector2(r[2], r[3])
 		var w: float = r[4]
@@ -257,54 +272,89 @@ func _build_roads() -> void:
 
 
 func _build_bridge() -> void:
+	var pont := Node3D.new()
+	pont.name = "Pont"
+	pont.position.z = BRIDGE_Z
+	add_child(pont)
+	var beton := _mat(Color(0.86, 0.85, 0.8), 0.8)
+	var ombre := _mat(Color(0.6, 0.6, 0.58))
 	var ramp_x := RAMP_END - FLAT_HALF
-	# tablier
-	_box(Vector3(0.0, BRIDGE_Y - 0.6, 0.0), Vector3(FLAT_HALF * 2.0, 1.2, DECK_W), _road_mat)
-	_box(Vector3(0.0, BRIDGE_Y + 0.02, 0.0), Vector3(FLAT_HALF * 2.0, 0.04, 0.3), _line_mat, false)
+	# tablier, bordures claires et garde-corps
+	_box(Vector3(0.0, BRIDGE_Y - 0.6, 0.0), Vector3(FLAT_HALF * 2.0, 1.2, DECK_W), _road_mat, true, pont)
+	_box(Vector3(0.0, BRIDGE_Y + 0.02, 0.0), Vector3(FLAT_HALF * 2.0, 0.04, 0.3), _line_mat, false, pont)
 	for sz in [-1.0, 1.0]:
-		_box(Vector3(0.0, BRIDGE_Y + 0.4, sz * (DECK_W / 2.0 - 0.25)), Vector3(FLAT_HALF * 2.0, 0.8, 0.5), _white_mat)
-	# rampes d'accès
+		_box(Vector3(0.0, BRIDGE_Y - 0.6, sz * (DECK_W / 2.0 + 0.2)), Vector3(FLAT_HALF * 2.0, 1.5, 0.4), beton, false, pont)
+		_box(Vector3(0.0, BRIDGE_Y + 0.4, sz * (DECK_W / 2.0 - 0.25)), Vector3(FLAT_HALF * 2.0, 0.8, 0.5), beton, true, pont)
+	# rampes d'accès avec rambardes
 	var ang := atan2(BRIDGE_Y, ramp_x)
 	var rlen := sqrt(ramp_x * ramp_x + BRIDGE_Y * BRIDGE_Y)
 	for s in [-1.0, 1.0]:
 		var rot: float = -s * ang
 		var up := Vector3(-sin(rot), cos(rot), 0.0)
 		var top_center := Vector3(s * (FLAT_HALF + ramp_x / 2.0), BRIDGE_Y / 2.0, 0.0)
-		var ramp := _box(top_center - up * 0.6, Vector3(rlen, 1.2, DECK_W), _road_mat)
+		var ramp := _box(top_center - up * 0.6, Vector3(rlen, 1.2, DECK_W), _road_mat, true, pont)
 		ramp.rotation.z = rot
 		for sz in [-1.0, 1.0]:
-		    _box(Vector3(0.0, 1.0, sz * (DECK_W / 2.0 - 0.25)), Vector3(rlen, 0.8, 0.5), _white_mat, true, ramp)
+			_box(Vector3(0.0, 1.0, sz * (DECK_W / 2.0 - 0.25)), Vector3(rlen, 0.8, 0.5), beton, true, ramp)
 		var fill := MeshInstance3D.new()
 		var prism := PrismMesh.new()
 		prism.size = Vector3(ramp_x, BRIDGE_Y, DECK_W - 0.4)
 		prism.left_to_right = 0.0 if s > 0.0 else 1.0
 		fill.mesh = prism
-		fill.material_override = _mat(Color(0.6, 0.6, 0.58))
+		fill.material_override = ombre
 		fill.position = Vector3(top_center.x, BRIDGE_Y / 2.0 - 0.7, 0.0)
-		add_child(fill)
-	# piliers
-	for sx in [-75.0, 75.0]:
-		for sz in [-5.0, 5.0]:
-			_box(Vector3(sx, (BRIDGE_Y - 1.2) / 2.0, sz), Vector3(3.0, BRIDGE_Y - 1.2, 3.0), _white_mat)
-	# pylône unique + fondation
-	_box(Vector3(0.0, -2.0, -11.0), Vector3(12.0, 8.0, 10.0), _white_mat)
-	_box(Vector3(0.0, 40.0, -11.0), Vector3(6.0, 84.0, 4.0), _white_mat)
-	_box(Vector3(0.0, BRIDGE_Y - 0.6, -10.0), Vector3(8.0, 1.2, 4.0), _white_mat)
-	# haubans en éventail
-	var cable_mat := _mat(Color(0.95, 0.95, 0.95), 0.5)
+		pont.add_child(fill)
+	# piles rondes
+	for sx in [-85.0, -55.0, 55.0, 85.0]:
+		for sz in [-4.5, 4.5]:
+			var pile := MeshInstance3D.new()
+			var forme := CylinderMesh.new()
+			forme.top_radius = 1.4
+			forme.bottom_radius = 1.4
+			forme.height = BRIDGE_Y + 3.0
+			forme.radial_segments = 10
+			forme.rings = 0
+			pile.mesh = forme
+			pile.material_override = beton
+			pile.position = Vector3(sx, (BRIDGE_Y - 1.2) / 2.0 - 2.0, sz)
+			pont.add_child(pile)
+	# pylône en A : deux jambes autour de la route, puis un mât unique
+	var pied := 17.0      # écartement des jambes au niveau de l'eau
+	var jonction := 36.0
+	for sz in [-1.0, 1.0]:
+		var bas := Vector3(0.0, -5.0, sz * pied)
+		var haut := Vector3(0.0, jonction, sz * 1.4)
+		var axe := haut - bas
+		var jambe := _box((bas + haut) / 2.0, Vector3(5.0, axe.length(), 3.2), beton, true, pont)
+		jambe.rotation.x = atan2(axe.z, axe.y)
+	_box(Vector3(0.0, jonction, 0.0), Vector3(5.0, 6.0, 5.6), beton, false, pont)
+	_box(Vector3(0.0, 54.0, 0.0), Vector3(4.6, 32.0, 4.0), beton, false, pont)
+	_box(Vector3(0.0, 76.0, 0.0), Vector3(4.0, 12.0, 3.2), beton, false, pont)
+	for i in 6:
+		_box(Vector3(0.0, 66.0 + i * 2.6, 0.0), Vector3(4.2, 1.0, 3.4), _glass_mat, false, pont)
+	_box(Vector3(0.0, -3.0, 0.0), Vector3(9.0, 3.0, 40.0), ombre, false, pont)
+	# haubans en éventail, des deux côtés du mât
+	var cable_mat := _mat(Color(0.97, 0.96, 0.9), 0.5)
 	for side in [-1.0, 1.0]:
-		for i in 12:
-			var ax: float = side * (8.0 + i * 8.0)
-			var top := Vector3(side * 2.5, 80.0 - i * 2.4, -11.0)
-			for az in [-7.0, 7.0]:
-				_cable(top, Vector3(ax, BRIDGE_Y + 0.5, az), cable_mat)
+		for i in 11:
+			var ax: float = side * (12.0 + i * 9.0)
+			var top := Vector3(side * 2.0, 56.0 + i * 2.4, 0.0)
+			for az in [-7.6, 7.6]:
+				_cable(top, Vector3(ax, BRIDGE_Y + 0.5, az), cable_mat, pont)
+	# lampadaires
+	for i in 7:
+		var x := -90.0 + i * 30.0
+		for sz in [-1.0, 1.0]:
+			_box(Vector3(x + 4.0, BRIDGE_Y + 3.5, sz * (DECK_W / 2.0 - 0.3)), Vector3(0.18, 7.0, 0.18), _tire_mat, false, pont)
+			_box(Vector3(x + 4.0, BRIDGE_Y + 7.0, sz * (DECK_W / 2.0 - 1.1)), Vector3(0.5, 0.2, 1.6), _tire_mat, false, pont)
+			_box(Vector3(x + 4.0, BRIDGE_Y + 6.85, sz * (DECK_W / 2.0 - 1.7)), Vector3(0.4, 0.12, 0.5), _light_mat, false, pont)
 
 
-func _cable(a: Vector3, b: Vector3, mat: Material) -> void:
+func _cable(a: Vector3, b: Vector3, mat: Material, parent: Node3D) -> void:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 0.12
-	cm.bottom_radius = 0.12
+	cm.top_radius = 0.16
+	cm.bottom_radius = 0.16
 	cm.height = a.distance_to(b)
 	cm.radial_segments = 6
 	cm.rings = 0
@@ -316,7 +366,7 @@ func _cable(a: Vector3, b: Vector3, mat: Material) -> void:
 	var z := x.cross(y).normalized()
 	mi.basis = Basis(x, y, z)
 	mi.position = (a + b) / 2.0
-	add_child(mi)
+	parent.add_child(mi)
 
 
 func _dist_seg(p: Vector2, a: Vector2, b: Vector2) -> float:
@@ -431,11 +481,11 @@ func _ajouter_maillages(noeud: Node3D, place: Transform3D, outils: Dictionary, r
 
 
 func _spawn_cars() -> void:
-	var lines: Array = [[Vector2(-292.0, 0.0), Vector2(292.0, 0.0), true, 7]]
-	for i in ROADS.size():
-		if i == 6 or i == 7:
+	var lines: Array = [[Vector2(-292.0, BRIDGE_Z), Vector2(292.0, BRIDGE_Z), true, 7]]
+	for i in ROUTES.size():
+		if i == 2 or i == 3:
 			continue
-		var r = ROADS[i]
+		var r = ROUTES[i]
 		var ra := Vector2(r[0], r[1])
 		var rb := Vector2(r[2], r[3])
 		var rd := (rb - ra).normalized()
