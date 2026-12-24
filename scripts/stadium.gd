@@ -1,4 +1,3 @@
-
 extends Node3D
 ## Grand stade ovale : façade rose, toit clair, pelouse, gradins.
 
@@ -28,7 +27,7 @@ func _ready() -> void:
 		var long := x.length() * TAU / N + 0.15
 		x = x.normalized()
 		var z := x.cross(Vector3.UP)  # vers l'intérieur
-		var entree: bool = absf(wrapf(t - PI / 2, -PI, PI)) < 0.2
+		var entree: bool = absf(angle_difference(t, PI / 2)) < 0.2
 
 		# Mur (ouvert en bas côté entrée, face +Z)
 		var bas := 5.0 if entree else 0.0
