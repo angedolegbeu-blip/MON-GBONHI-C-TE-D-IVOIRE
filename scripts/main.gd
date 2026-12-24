@@ -15,7 +15,6 @@ func _ready() -> void:
 	_setup_environment()
 	_build_district()
 	_build_city()
-	add_child(load("res://scripts/quartiers.gd").new())
 	_create_player()
 	_build_quartier()
 	_create_touch_controls()
