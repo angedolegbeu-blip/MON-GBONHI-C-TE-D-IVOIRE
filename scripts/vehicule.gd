@@ -5,7 +5,7 @@ extends Node3D
 ##   v.position = Vector3(4, 0, -10)
 ##   add_child(v)
 
-const TYPES := ["berline_futur", "coupe_luxe", "supercar", "sportive", "gros_4x4", "tout_terrain", "taxi", "gbaka", "car_vip", "minicar"]
+const TYPES := ["berline_futur", "coupe_luxe", "supercar", "sportive", "gros_4x4", "tout_terrain", "taxi", "gbaka", "car_vip", "minicar", "gt_argent", "baroudeur", "camion_futur", "solaire", "grand_coupe", "suv_pagne", "pickup", "car_voyage", "navette", "buggy", "limousine", "citadine", "ambulance", "police", "tricycle"]
 
 const NOIR := Color(0.05, 0.05, 0.06)
 const VITRE := Color(0.10, 0.16, 0.22)
@@ -46,6 +46,21 @@ func _construire(type: String, c) -> void:
 		"gbaka": _gbaka(c if c != null else Color(0.95, 0.66, 0.03))
 		"car_vip": _car_vip(c if c != null else Color(0.06, 0.05, 0.05))
 		"minicar": _minicar(c if c != null else Color(0.72, 0.64, 0.48))
+		"gt_argent": _gt_argent(c if c != null else Color(0.66, 0.74, 0.82))
+		"baroudeur": _baroudeur(c if c != null else Color(0.025, 0.025, 0.03))
+		"camion_futur": _camion_futur(c if c != null else Color(0.66, 0.60, 0.52))
+		"solaire": _solaire(c if c != null else Color(0.30, 0.33, 0.37))
+		"grand_coupe": _grand_coupe(c if c != null else BLANC)
+		"suv_pagne": _suv_pagne(c if c != null else BLANC)
+		"pickup": _pickup(c if c != null else Color(0.72, 0.05, 0.08))
+		"car_voyage": _car_voyage(c if c != null else Color(0.03, 0.38, 0.24))
+		"navette": _navette(c if c != null else Color(0.10, 0.62, 0.72))
+		"buggy": _buggy(c if c != null else Color(0.55, 0.82, 0.05))
+		"limousine": _limousine(c if c != null else Color(0.16, 0.03, 0.22))
+		"citadine": _citadine(c if c != null else Color(1.0, 0.45, 0.6))
+		"ambulance": _ambulance(c if c != null else BLANC)
+		"police": _police(c if c != null else Color(0.04, 0.10, 0.38))
+		"tricycle": _tricycle(c if c != null else Color(1.0, 0.72, 0.02))
 		_: push_error("Type de véhicule inconnu : " + type)
 	_valider(self)
 
@@ -234,6 +249,260 @@ func _minicar(c: Color) -> void:
 	_boite(Vector3(.95,.18,.04), Vector3(0,.98,-3.32), NOIR)
 	_boite(Vector3(1.4,.14,.04), Vector3(0,.68,-3.31), NOIR)
 	_roues(.98, -2.25, 2.0, .45, CHROME, 6)
+
+## GT argentée aux ailes larges, bandeau rouge à l'arrière.
+func _gt_argent(c: Color) -> void:
+	_coque([[-2.45,.22,.55,.90,.74], [-1.7,.22,.82,1.04,.80], [-.5,.22,.92,.86,.72], [.9,.24,1.02,.90,.76], [1.6,.26,1.08,1.08,.92], [2.35,.42,.98,1.0,.86]], c)
+	_habitacle([[-.75,.90,.93,.66,.62], [.1,.94,1.30,.72,.46], [.85,1.0,1.30,.72,.46], [1.95,1.0,1.05,.66,.56]], c)
+	for s in [-1, 1]:
+		_boite(Vector3(.46,.04,.04), Vector3(s*.55,.54,-2.47), PHARE, true)
+		_boite(Vector3(.04,.26,.04), Vector3(s*.80,.40,-2.47), PHARE, true, Vector3(0,0,s*18))
+		_boite(Vector3(.05,.22,.9), Vector3(s*.93,.46,.25), NOIR, false, Vector3(18,0,0))
+		_boite(Vector3(.26,.08,.04), Vector3(s*.45,.36,2.36), NOIR)
+	_boite(Vector3(1.72,.05,.04), Vector3(0,.86,2.36), FEU, true)
+	_boite(Vector3(1.7,.14,.20), Vector3(0,.34,2.30), NOIR)
+	_boite(Vector3(1.7,.07,.28), Vector3(0,.22,-2.38), NOIR)
+	for x in [-.24, -.12, 0.0, .12, .24]:
+		_boite(Vector3(.035,.22,.03), Vector3(x,.37,-2.47), CHROME)
+	_roues(.98, -1.55, 1.55, .42, NOIR, 10)
+
+## Grand 4x4 noir carré.
+func _baroudeur(c: Color) -> void:
+	_coque([[-2.2,.55,1.20,.94,.92], [-1.0,.52,1.34,.96,.95], [2.15,.52,1.34,.96,.95]], c)
+	_habitacle([[-1.0,1.33,1.35,.94,.92], [-.72,1.33,2.12,.94,.86], [2.05,1.33,2.12,.94,.86], [2.14,1.33,2.02,.94,.88]], c)
+	for s in [-1, 1]:
+		for z in [.1, 1.1]:
+			_barre(Vector3(s*.945,1.33,z), Vector3(s*.865,2.12,z), c)
+		for y in [.94, 1.08]:
+			_boite(Vector3(.34,.06,.04), Vector3(s*.68,y,-2.21), PHARE, true)
+		_boite(Vector3(.14,.30,.04), Vector3(s*.82,1.05,2.16), FEU, true)
+		_boite(Vector3(.26,.12,1.05), Vector3(s*.98,1.12,-1.45), NOIR)
+		_boite(Vector3(.26,.12,1.05), Vector3(s*.98,1.12,1.4), NOIR)
+		_boite(Vector3(.22,.07,1.7), Vector3(s*1.03,.50,0), CHROME)
+		_boite(Vector3(.20,.18,.22), Vector3(s*1.07,1.46,-.85), c)
+	for y in [.86, .98, 1.10]:
+		_boite(Vector3(.86,.04,.04), Vector3(0,y,-2.22), CHROME)
+	_boite(Vector3(2.0,.22,.22), Vector3(0,.62,-2.28), NOIR)
+	_boite(Vector3(1.96,.22,.18), Vector3(0,.62,2.22), NOIR)
+	_roues(.94, -1.45, 1.4, .47, Color(0.12,0.12,0.13), 10)
+
+## Camion électrique à façade lumineuse.
+func _camion_futur(c: Color) -> void:
+	var menthe := Color(0.45, 1.0, 0.82)
+	var vert := Color(0.02, 0.16, 0.13)
+	_coque([[-2.6,1.02,3.50,1.22,1.16], [4.3,1.02,3.50,1.22,1.16]], c)
+	_coque([[-4.3,1.0,2.55,1.10,1.10], [-4.0,1.0,3.25,1.20,1.12], [-2.6,1.0,3.50,1.22,1.16]], vert)
+	_coque([[-4.35,.45,1.02,1.12,1.12], [-2.6,.42,1.02,1.22,1.22]], CHROME)
+	_coque([[-2.6,.50,1.02,1.16,1.16], [4.2,.50,1.02,1.16,1.16]], NOIR)
+	for s in [-1, 1]:
+		_boite(Vector3(.07,2.42,.07), Vector3(s*1.21,2.22,-2.66), menthe, true)
+		_boite(Vector3(.03,.03,6.7), Vector3(s*1.195,2.85,.85), BLANC)
+	_boite(Vector3(2.36,.08,.08), Vector3(0,3.46,-2.66), menthe, true)
+	for i in 14:
+		_boite(Vector3(.07,.12,.04), Vector3(-.91+i*.14,.76,-4.37), menthe, true)
+	_roues(1.10, -3.2, 2.7, .50, CHROME, 3)
+	_essieu(1.10, 3.75, .50, CHROME, 3)
+
+## Voiture solaire aux lignes vertes.
+func _solaire(c: Color) -> void:
+	var neon := Color(0.25, 1.0, 0.3)
+	_coque([[-2.5,.24,.46,.90,.80], [-1.8,.22,.72,1.06,.84], [-.6,.22,.66,.82,.70], [1.0,.22,.74,.84,.72], [1.7,.24,.92,1.08,.90], [2.4,.36,.70,.92,.78]], c)
+	_habitacle([[-1.45,.65,.68,.72,.66], [-.4,.66,1.22,.78,.56], [.8,.72,1.22,.78,.56], [2.05,.80,.90,.70,.60]], NOIR)
+	var bleu := Color(0.03, 0.09, 0.28)
+	_boite(Vector3(1.0,.03,1.2), Vector3(0,1.29,.2), bleu)
+	_boite(Vector3(.92,.03,1.0), Vector3(0,1.09,1.45), bleu, false, Vector3(14,0,0))
+	for x in [-.25, 0.0, .25]:
+		_boite(Vector3(.015,.012,1.2), Vector3(x,1.312,.2), CHROME)
+	for z in [-.2, .2, .6]:
+		_boite(Vector3(1.0,.012,.015), Vector3(0,1.312,z), CHROME)
+	for s in [-1, 1]:
+		_boite(Vector3(.04,.04,2.3), Vector3(s*.86,.24,0), neon, true)
+		_boite(Vector3(.62,.035,.04), Vector3(s*.45,.50,-2.51), neon, true)
+		_boite(Vector3(.04,.22,.04), Vector3(s*.80,.38,-2.51), neon, true)
+		_boite(Vector3(.50,.04,.03), Vector3(s*.45,.64,2.41), FEU, true)
+	_boite(Vector3(1.6,.035,.04), Vector3(0,.27,-2.51), neon, true)
+	_roues(.98, -1.6, 1.65, .43, neon, 5)
+
+## Grand coupé blanc et orange, long capot.
+func _grand_coupe(c: Color) -> void:
+	var orange := Color(1.0, 0.42, 0.02)
+	_coque([[-2.65,.30,.78,.96,.86], [-2.3,.28,.95,1.04,.90], [-.3,.28,1.02,.98,.86], [1.2,.28,1.06,1.0,.86], [1.8,.30,1.04,1.06,.90], [2.5,.45,.90,.90,.78]], c)
+	_habitacle([[-.25,1.01,1.03,.80,.76], [.45,1.03,1.48,.84,.60], [1.3,1.05,1.48,.84,.60], [2.2,1.0,1.04,.76,.66]], c, c)
+	for s in [-1, 1]:
+		_boite(Vector3(.54,.05,.04), Vector3(s*.60,.70,-2.66), PHARE, true, Vector3(0,0,s*7))
+		_boite(Vector3(.035,.07,3.0), Vector3(s*1.045,.34,0), orange)
+		_boite(Vector3(.30,.06,.05), Vector3(s*.72,.34,-2.66), orange)
+		_boite(Vector3(.40,.07,.04), Vector3(s*.50,.80,2.51), FEU, true)
+		_boite(Vector3(.20,.12,.22), Vector3(s*.96,1.14,-.05), c)
+		_boite(Vector3(.10,.012,1.0), Vector3(s*.20,1.545,.88), orange)
+	_boite(Vector3(.05,.012,2.0), Vector3(0,1.02,-1.30), orange, false, Vector3(-2,0,0))
+	_boite(Vector3(.80,.34,.04), Vector3(0,.55,-2.67), NOIR)
+	for y in [.44, .55, .66]:
+		_boite(Vector3(.90,.035,.03), Vector3(0,y,-2.70), orange)
+	_boite(Vector3(1.8,.08,.22), Vector3(0,.28,-2.58), orange)
+	_roues(.96, -1.65, 1.65, .43, orange, 9)
+
+## SUV habillé d'un motif pagne (dessin géométrique inventé).
+func _suv_pagne(c: Color) -> void:
+	_coque([[-2.25,.50,.98,.94,.90], [-1.95,.45,1.06,1.0,.98], [-.85,.45,1.18,1.0,1.0], [2.2,.48,1.18,1.0,1.0]], c)
+	_habitacle([[-1.0,1.16,1.18,.94,.90], [-.25,1.17,1.76,.95,.76], [1.55,1.17,1.76,.95,.76], [2.18,1.17,1.22,.95,.88]], c, c)
+	var teintes := [Color(0.05,0.2,0.72), Color(0.1,0.55,0.9), Color(1.0,0.5,0.05), Color(0.8,0.08,0.08)]
+	for s in [-1, 1]:
+		for i in 11:
+			for j in 2:
+				var z := -1.75 + i*.36
+				var y := .66 + j*.34
+				var x: float = s*1.012
+				var fond: Color = teintes[(i + j*2) % 4]
+				var centre := Vector3(0, y, z)
+				if (i + j) % 2 == 0:
+					_face([Vector3(x,y-.16,z), Vector3(x,y,z+.17), Vector3(x,y+.16,z), Vector3(x,y,z-.17)], centre, _mat(fond))
+				else:
+					for k in 3:
+						_boite(Vector3(.008,.06,.32), Vector3(x, y-.11+k*.11, z), fond)
+		_boite(Vector3(.40,.10,.05), Vector3(s*.66,.90,-2.23), PHARE, true)
+		_boite(Vector3(.14,.34,.05), Vector3(s*.84,.95,2.21), FEU, true)
+		_boite(Vector3(.06,.06,1.7), Vector3(s*.62,1.85,.65), NOIR)
+		_boite(Vector3(.18,.14,.20), Vector3(s*1.07,1.30,-.80), teintes[0])
+	for i in 4:
+		_boite(Vector3(.34,.012,.40), Vector3(-.54+i*.36,1.185,-1.25), teintes[i], false, Vector3(-6,0,0))
+	_boite(Vector3(.90,.30,.05), Vector3(0,.74,-2.24), NOIR)
+	_boite(Vector3(1.9,.18,.12), Vector3(0,.52,-2.24), NOIR)
+	_roues(.94, -1.45, 1.45, .46, CHROME, 5)
+
+## Feux avant et arrière.
+func _feux(x: float, y_av: float, z_av: float, y_ar: float, z_ar: float) -> void:
+	for s in [-1, 1]:
+		_boite(Vector3(.32,.13,.05), Vector3(s*x,y_av,z_av), PHARE, true)
+		_boite(Vector3(.16,.26,.05), Vector3(s*x,y_ar,z_ar), FEU, true)
+
+func _pickup(c: Color) -> void:
+	_coque([[-2.45,.50,1.02,.90,.86], [-2.1,.46,1.16,.98,.94], [-1.0,.46,1.22,.98,.96], [.75,.48,1.22,.98,.96]], c)
+	_habitacle([[-1.05,1.20,1.22,.92,.88], [-.6,1.21,1.90,.93,.76], [.55,1.21,1.90,.93,.76], [.75,1.21,1.84,.93,.78]], c, c)
+	_boite(Vector3(1.9,.12,1.75), Vector3(0,.66,1.63), NOIR)
+	for s in [-1, 1]:
+		_boite(Vector3(.12,.52,1.75), Vector3(s*.92,.97,1.63), c)
+		_boite(Vector3(.18,.07,1.9), Vector3(s*1.02,.48,-.1), NOIR)
+		_barre(Vector3(s*.82,1.22,.85), Vector3(s*.72,1.88,1.0), NOIR)
+	_boite(Vector3(1.96,.52,.10), Vector3(0,.97,2.52), c)
+	_boite(Vector3(1.55,.08,.08), Vector3(0,1.88,1.0), NOIR)
+	_boite(Vector3(1.0,.36,.05), Vector3(0,.86,-2.46), NOIR)
+	_boite(Vector3(1.9,.22,.20), Vector3(0,.56,-2.46), CHROME)
+	_feux(.66, 1.0, -2.47, 1.0, 2.58)
+	_roues(.92, -1.55, 1.55, .47, CHROME, 6)
+
+func _car_voyage(c: Color) -> void:
+	_coque([[-5.0,.55,1.55,1.18,1.20], [5.0,.55,1.55,1.20,1.22]], c)
+	_habitacle([[-5.05,1.53,1.55,1.18,1.16], [-4.7,1.53,3.25,1.18,1.10], [4.8,1.53,3.25,1.18,1.10], [5.0,1.53,3.0,1.18,1.12]], c, BLANC)
+	var or_clair := Color(1.0, 0.62, 0.05)
+	for s in [-1, 1]:
+		for i in 7:
+			var z := -3.6 + i*1.25
+			_barre(Vector3(s*1.20,1.55,z), Vector3(s*1.12,3.2,z), c)
+		_boite(Vector3(.03,.16,9.6), Vector3(s*1.215,1.28,0), or_clair)
+		_boite(Vector3(.03,.08,8.0), Vector3(s*1.215,1.06,.6), BLANC)
+		_boite(Vector3(.20,.34,.16), Vector3(s*1.32,2.3,-4.75), NOIR)
+		_texte("GBONHI VOYAGES", Vector3(s*1.235,.85,.3), s*90, .008, BLANC)
+	_texte("ABIDJAN - BOUAKÉ", Vector3(0,1.36,-5.03), 180, .0052, BLANC)
+	_feux(.86, .92, -5.02, 1.1, 5.02)
+	_roues(1.08, -3.5, 3.0, .55, CHROME, 8)
+	_essieu(1.08, 4.0, .55, CHROME, 8)
+
+## Petite navette électrique toute vitrée.
+func _navette(c: Color) -> void:
+	_coque([[-2.0,.42,1.0,.80,.88], [-1.7,.34,1.05,.98,.98], [1.7,.34,1.05,.98,.98], [2.0,.42,1.0,.80,.88]], c)
+	_habitacle([[-1.98,1.03,1.05,.86,.80], [-1.55,1.04,2.30,.95,.82], [1.55,1.04,2.30,.95,.82], [1.98,1.03,1.05,.86,.80]], BLANC, BLANC)
+	for s in [-1, 1]:
+		for z in [-.55, .55]:
+			_barre(Vector3(s*.96,1.05,z), Vector3(s*.83,2.28,z), BLANC)
+		_boite(Vector3(.04,.05,3.2), Vector3(s*.99,.72,0), Color(0.6,1.0,0.95), true)
+	_boite(Vector3(1.1,.12,1.8), Vector3(0,2.36,0), c)
+	_feux(.55, .82, -2.02, .82, 2.02)
+	_roues(.90, -1.3, 1.3, .38, BLANC, 4)
+
+## Buggy de plage à arceaux.
+func _buggy(c: Color) -> void:
+	_coque([[-1.8,.55,.78,.50,.44], [-.8,.48,.98,.82,.66], [.6,.45,.80,.82,.80], [1.6,.55,1.02,.74,.62]], c)
+	for s in [-1, 1]:
+		_barre(Vector3(s*.74,.82,-.6), Vector3(s*.62,1.75,-.15), NOIR)
+		_barre(Vector3(s*.62,1.75,-.15), Vector3(s*.62,1.75,.95), NOIR)
+		_barre(Vector3(s*.62,1.75,.95), Vector3(s*.70,.95,1.55), NOIR)
+		_boite(Vector3(.40,.60,.16), Vector3(s*.34,1.02,.55), NOIR, false, Vector3(10,0,0))
+		_boite(Vector3(.20,.20,.06), Vector3(s*.30,.76,-1.81), PHARE, true)
+		_boite(Vector3(.16,.10,.05), Vector3(s*.50,.90,1.62), FEU, true)
+	for z in [-.15, .95]:
+		_barre(Vector3(-.62,1.75,z), Vector3(.62,1.75,z), NOIR)
+	for x in [-.45, -.15, .15, .45]:
+		_boite(Vector3(.18,.14,.08), Vector3(x,1.84,-.15), PHARE, true)
+	_roues(.98, -1.2, 1.25, .50, c, 5)
+
+func _limousine(c: Color) -> void:
+	_coque([[-3.1,.32,.78,.84,.76], [-2.7,.28,.95,.94,.86], [-1.6,.28,1.05,.94,.88], [2.4,.28,1.08,.94,.88], [3.1,.42,.96,.86,.78]], c)
+	_habitacle([[-1.7,1.03,1.05,.86,.82], [-1.0,1.05,1.58,.86,.66], [1.9,1.07,1.58,.86,.66], [2.55,1.06,1.10,.84,.76]], c, c)
+	for s in [-1, 1]:
+		for z in [-.25, .5, 1.25]:
+			_barre(Vector3(s*.865,1.06,z), Vector3(s*.665,1.57,z), c)
+		_boite(Vector3(.025,.05,5.4), Vector3(s*.945,.80,0), OR)
+	_boite(Vector3(.90,.28,.04), Vector3(0,.62,-3.11), OR)
+	_feux(.60, .68, -3.11, .82, 3.11)
+	_roues(.88, -2.15, 2.15, .40, OR, 12)
+
+## Citadine ronde à deux places.
+func _citadine(c: Color) -> void:
+	_coque([[-1.35,.36,.72,.66,.60], [-1.1,.30,.92,.80,.74], [-.55,.30,1.02,.82,.78], [1.05,.30,1.06,.82,.78], [1.35,.40,.98,.70,.66]], c)
+	_habitacle([[-.72,1.01,1.03,.76,.72], [-.2,1.03,1.66,.76,.56], [.75,1.04,1.66,.76,.56], [1.22,1.02,1.08,.72,.62]], c, BLANC)
+	for s in [-1, 1]:
+		_cylindre(.13, .06, Vector3(s*.44,.74,-1.33), PHARE, true)
+		_boite(Vector3(.14,.22,.05), Vector3(s*.52,.78,1.36), FEU, true)
+		_boite(Vector3(.14,.10,.14), Vector3(s*.86,1.10,-.45), BLANC)
+	_boite(Vector3(.60,.08,.04), Vector3(0,.52,-1.36), BLANC)
+	_roues(.76, -.88, .90, .32, BLANC, 5)
+
+func _ambulance(c: Color) -> void:
+	_coque([[-2.6,.45,1.0,.88,.84], [-2.2,.42,1.25,1.0,.94], [-1.4,.42,1.35,1.02,1.0], [2.5,.42,1.35,1.02,1.0]], c)
+	_habitacle([[-1.8,1.33,1.35,.94,.90], [-1.25,1.34,2.10,.96,.84], [-.45,1.34,2.10,.96,.84], [-.43,1.34,2.08,.96,.84]], c, c)
+	_coque([[-.45,1.34,2.55,1.05,1.05], [2.5,1.34,2.55,1.05,1.05]], c)
+	for s in [-1, 1]:
+		_boite(Vector3(.02,.20,4.8), Vector3(s*1.055,1.05,0), FEU)
+		_boite(Vector3(.02,.60,.18), Vector3(s*1.065,1.95,1.3), FEU)
+		_boite(Vector3(.02,.18,.60), Vector3(s*1.065,1.95,1.3), FEU)
+		_texte("AMBULANCE", Vector3(s*1.07,1.62,.2), s*90, .0050, FEU)
+		_boite(Vector3(.32,.14,.24), Vector3(s*.45,2.17,-.9), Color(0.1,0.4,1.0), true)
+	_texte("AMBULANCE", Vector3(0,1.14,-2.45), 180, .0038, FEU)
+	_feux(.66, .86, -2.61, .95, 2.52)
+	_roues(.94, -1.75, 1.65, .42, CHROME, 6)
+
+func _police(c: Color) -> void:
+	_coque([[-2.3,.36,.80,.82,.74], [-1.9,.30,.96,.92,.86], [-1.0,.30,1.06,.94,.90], [1.4,.30,1.10,.94,.90], [2.3,.42,1.02,.86,.80]], c)
+	_habitacle([[-1.1,1.04,1.07,.86,.84], [-.3,1.06,1.60,.87,.66], [.8,1.08,1.60,.87,.66], [1.6,1.08,1.12,.84,.76]], BLANC, BLANC)
+	for s in [-1, 1]:
+		_boite(Vector3(.02,.40,1.9), Vector3(s*.945,.74,.05), BLANC)
+		_texte("POLICE", Vector3(s*.96,.74,.05), s*90, .0062, c)
+		_boite(Vector3(.34,.14,.24), Vector3(s*.30,1.69,.2), Color(1.0,0.05,0.05) if s < 0 else Color(0.05,0.3,1.0), true)
+	_boite(Vector3(1.6,.10,.14), Vector3(0,.50,-2.36), NOIR)
+	_feux(.60, .72, -2.31, .84, 2.31)
+	_roues(.88, -1.48, 1.48, .38, CHROME, 6)
+
+## Taxi tricycle à trois roues.
+func _tricycle(c: Color) -> void:
+	var vert := Color(0.0, 0.45, 0.2)
+	_coque([[-1.5,.55,.95,.18,.14], [-.9,.42,1.15,.55,.48], [-.4,.34,.75,.66,.66], [1.45,.34,.95,.72,.72]], c)
+	_habitacle([[-.9,1.13,1.15,.48,.44], [-.6,1.13,1.62,.50,.46], [-.55,1.13,1.64,.50,.46], [-.52,1.13,1.15,.50,.46]], c, c)
+	for s in [-1, 1]:
+		for z in [-.55, .45, 1.38]:
+			_barre(Vector3(s*.68,.90,z), Vector3(s*.62,1.80,z), vert)
+		_boite(Vector3(.02,.18,1.6), Vector3(s*.735,.62,.6), vert)
+		_boite(Vector3(.16,.12,.05), Vector3(s*.55,.70,1.47), FEU, true)
+	_boite(Vector3(1.38,.10,2.05), Vector3(0,1.86,.42), vert)
+	_boite(Vector3(1.2,.16,.46), Vector3(0,.95,.90), NOIR)
+	_boite(Vector3(1.2,.55,.12), Vector3(0,1.25,1.18), NOIR)
+	_cylindre(.12, .08, Vector3(0,.82,-1.50), PHARE, true)
+	rayon_roue = .34
+	var avant := _roue_mesh(.34, .18, CHROME, 5)
+	avant.position = Vector3(0, .34, -1.28)
+	add_child(avant)
+	roues.append(avant)
+	_essieu(.72, .95, .34, CHROME, 5)
 
 # ---------- Outils de construction ----------
 
