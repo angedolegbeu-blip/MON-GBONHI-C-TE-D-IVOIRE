@@ -1,5 +1,6 @@
 extends Node3D
-## Grande salle de cinéma : entrée vers +Z, écran au fond, 4 vidéos en boucle.
+## Cinéma R+1 : hall au rez-de-chaussée, salle à l'étage, parvis pavé relié à la route.
+## Entrée vers +Z, écran au fond, 4 vidéos en boucle.
 
 var _lots := {}
 var _murs := StaticBody3D.new()
@@ -7,6 +8,9 @@ var _lecteur := VideoStreamPlayer.new()
 var _mat := StandardMaterial3D.new()
 var _quad := QuadMesh.new()
 var _numero := 0
+var _base := Vector3.ZERO # hauteur ajoutée à tout ce qui est construit
+
+const H := 7.0 # hauteur du rez-de-chaussée
 
 const OR := Color(0.95, 0.72, 0.2)
 const VELOURS := Color(0.5, 0.03, 0.08)
@@ -16,6 +20,11 @@ const CUIR := Color(0.25, 0.13, 0.07)
 
 func _ready() -> void:
 	add_child(_murs)
+	_parvis()
+	_rez_de_chaussee()
+	_escaliers()
+	_base = Vector3(0, H, 0) # tout ce qui suit est au premier étage
+	_bloc(MUR, Vector3(0, -0.2, 0), Vector3(40, 0.4, 56), true) # plancher
 	# Salle : 40 m x 56 m, hauteur 14 m
 	_bloc(Color(0.3, 0.02, 0.05), Vector3(0, 0.03, 0), Vector3(40, 0.06, 56))
 	_bloc(MUR, Vector3(0, 7, -28), Vector3(40, 14, 0.6), true)
@@ -67,8 +76,127 @@ func _ready() -> void:
 		_texte(films[i][0], face + Vector3.UP * 1.2, -c * PI / 2, 60, Color.WHITE)
 		_texte(films[i][1], face + Vector3.DOWN * 1.2, -c * PI / 2, 40, Color.WHITE)
 
+	_base = Vector3.ZERO
 	_dessiner()
 	_ecran()
+
+
+func _rez_de_chaussee() -> void:
+	var creme := Color(0.92, 0.85, 0.7)
+	_bloc(Color(0.55, 0.12, 0.1), Vector3(0, 0.03, 0), Vector3(40, 0.06, 56))
+	_bloc(creme, Vector3(0, H / 2, -28), Vector3(40, H, 0.6), true)
+	for c in [-1, 1]:
+		_bloc(creme, Vector3(20 * c, H / 2, 0), Vector3(0.6, H, 56), true)
+		_bloc(creme, Vector3(12.5 * c, H / 2, 28), Vector3(15, H, 0.6), true)
+		_bloc(OR, Vector3(5.2 * c, 2.75, 28.3), Vector3(0.4, 5.5, 0.4))
+		for z in [-14.0, 6.0]:
+			_bloc(OR, Vector3(12 * c, H / 2, z), Vector3(0.8, H, 0.8), true)
+		# vitrines de la façade
+		for x in [9.0, 15.0]:
+			_bloc(OR, Vector3(x * c, 2.9, 28.35), Vector3(4.4, 3.4, 0.1))
+			_bloc(Color(0.1, 0.2, 0.32), Vector3(x * c, 2.9, 28.42), Vector3(4.0, 3.0, 0.1))
+	_bloc(creme, Vector3(0, 6.2, 28), Vector3(10, 1.6, 0.6))
+	_bloc(OR, Vector3(0, H - 0.2, 28.35), Vector3(40.6, 0.4, 0.2))
+	# guichet et comptoir pop-corn
+	_bloc(CUIR, Vector3(-12, 0.7, -6), Vector3(8, 1.4, 1.6), true)
+	_bloc(OR, Vector3(-12, 1.45, -6), Vector3(8.4, 0.12, 1.9))
+	_texte("GUICHET", Vector3(-12, 3.2, -6), 0.0, 100, VELOURS)
+	_bloc(VELOURS, Vector3(12, 0.7, -6), Vector3(8, 1.4, 1.6), true)
+	for i in 6:
+		_bloc(Color(1.0, 0.9, 0.35), Vector3(9.5 + i, 1.75, -6), Vector3(0.6, 0.7, 0.6))
+	_texte("POP-CORN", Vector3(12, 3.2, -6), 0.0, 100, VELOURS)
+
+
+# Balcon au-dessus de la porte et deux grands escaliers.
+func _escaliers() -> void:
+	var pierre := Color(0.86, 0.82, 0.74)
+	_bloc(pierre, Vector3(0, H - 0.2, 32), Vector3(16, 0.4, 8), true)
+	_bloc(VELOURS, Vector3(0, H + 0.01, 32), Vector3(5, 0.02, 8))
+	_texte("CINÉMA  •  SALLE À L'ÉTAGE", Vector3(0, H - 0.2, 36.05), 0.0, 70, VELOURS)
+	_rampe(Vector3(-8, H, 35.85), Vector3(8, H, 35.85))
+	for c in [-1.0, 1.0]:
+		_bloc(OR, Vector3(7.5 * c, (H - 0.4) / 2, 35.5), Vector3(0.6, H - 0.4, 0.6), true)
+		_rampe(Vector3(8 * c, H, 28.4), Vector3(8 * c, H, 31))
+		for i in 35: # marches
+			var haut := (i + 1) * 0.2
+			_bloc(pierre, Vector3((22.0 - i * 0.4 - 0.2) * c, haut / 2, 33.5), Vector3(0.4, haut, 5))
+		# pente invisible : le personnage monte sans sauter
+		var coin := PackedVector3Array()
+		for z in [31.0, 36.0]:
+			coin.append_array([Vector3(22 * c, 0, z), Vector3(8 * c, 0, z), Vector3(8 * c, H, z)])
+		var pente := ConvexPolygonShape3D.new()
+		pente.points = coin
+		var forme := CollisionShape3D.new()
+		forme.shape = pente
+		_murs.add_child(forme)
+		for z in [31.15, 35.85]:
+			_rampe(Vector3(22 * c, 0, z), Vector3(8 * c, H, z))
+
+
+# Garde-corps doré entre deux points (avec collision).
+func _rampe(a: Vector3, b: Vector3) -> void:
+	var axe := b - a
+	var base := Basis(Quaternion(Vector3.RIGHT, axe.normalized()))
+	var milieu := (a + b) / 2.0
+	if not _lots.has(OR):
+		_lots[OR] = []
+	_lots[OR].append(Transform3D(base * Basis.from_scale(Vector3(axe.length(), 0.14, 0.18)), milieu + Vector3.UP * 1.1))
+	var n := int(axe.length() / 1.6) + 1
+	for i in n + 1:
+		_bloc(OR, a.lerp(b, float(i) / n) + Vector3.UP * 0.55, Vector3(0.12, 1.1, 0.12))
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(axe.length(), 1.2, 0.18)
+	var forme := CollisionShape3D.new()
+	forme.shape = boite
+	forme.transform = Transform3D(base, milieu + Vector3.UP * 0.6)
+	_murs.add_child(forme)
+
+
+# Pavés autour du bâtiment, jusqu'au bout de la route (z local = 48).
+func _parvis() -> void:
+	var joint := Color(0.45, 0.4, 0.36)
+	var teintes := [Color(0.78, 0.66, 0.52), Color(0.68, 0.55, 0.43)]
+	var allee := [Color(0.72, 0.3, 0.18), Color(0.86, 0.45, 0.25)]
+	_bloc(joint, Vector3(0, 0.01, 6), Vector3(60, 0.02, 84))
+	for i in 30:
+		for j in 42:
+			var x := -29.0 + i * 2.0
+			var z := -35.0 + j * 2.0
+			if absf(x) < 20.0 and absf(z) < 28.0:
+				continue # sous le bâtiment
+			var motif: Array = allee if z > 28.0 and x > -5.0 and x < 9.0 else teintes
+			_bloc(motif[(i + j) % 2], Vector3(x, 0.03, z), Vector3(1.88, 0.05, 1.88))
+	# bordures (ouvertes côté route)
+	for c in [-1, 1]:
+		_bloc(Color(0.93, 0.93, 0.9), Vector3(30.2 * c, 0.15, 6), Vector3(0.4, 0.3, 84))
+	_bloc(Color(0.93, 0.93, 0.9), Vector3(0, 0.15, -36.2), Vector3(60.8, 0.3, 0.4))
+	_bloc(Color(0.93, 0.93, 0.9), Vector3(-17.4, 0.15, 48.2), Vector3(26, 0.3, 0.4))
+	_bloc(Color(0.93, 0.93, 0.9), Vector3(19.4, 0.15, 48.2), Vector3(22, 0.3, 0.4))
+	# palmiers en jardinières
+	for c in [-1, 1]:
+		for z in [-32.0, -16.0, 0.0, 16.0, 42.0]:
+			_palmier(Vector3(26 * c, 0, z))
+		# lampadaires et bancs le long de l'allée
+		var x := -7.0 if c < 0 else 11.0
+		for z in [39.0, 46.0]:
+			_bloc(MUR, Vector3(x, 2.0, z), Vector3(0.2, 4.0, 0.2), true)
+			_bloc(Color(1.0, 0.92, 0.6), Vector3(x, 4.2, z), Vector3(0.7, 0.5, 0.7))
+		_bloc(CUIR, Vector3(x + 4.0 * c, 0.5, 43), Vector3(3.2, 0.2, 0.9), true)
+		_bloc(CUIR, Vector3(x + 4.0 * c, 0.95, 43.5), Vector3(3.2, 0.7, 0.15))
+		# massifs de fleurs
+		for i in 8:
+			var p := Vector3(x + 8.0 * c + (i % 4) * 1.2 * c, 0, 44.0 + (i / 4) * 1.4)
+			_bloc(Color(0.1, 0.45, 0.15), p + Vector3.UP * 0.25, Vector3(1.0, 0.5, 1.0))
+			_bloc([Color(0.95, 0.2, 0.4), Color(1.0, 0.75, 0.1)][i % 2], p + Vector3.UP * 0.6, Vector3(0.45, 0.25, 0.45))
+
+
+func _palmier(p: Vector3) -> void:
+	_bloc(Color(0.93, 0.93, 0.9), p + Vector3.UP * 0.35, Vector3(2.0, 0.7, 2.0), true)
+	_bloc(Color(0.45, 0.28, 0.14), p + Vector3.UP * 3.2, Vector3(0.45, 5.2, 0.45), true)
+	var vert := Color(0.12, 0.55, 0.18)
+	_bloc(vert, p + Vector3.UP * 5.9, Vector3(4.2, 0.25, 0.9))
+	_bloc(vert, p + Vector3.UP * 6.0, Vector3(0.9, 0.25, 4.2))
+	_bloc(vert, p + Vector3.UP * 6.35, Vector3(1.8, 0.45, 1.8))
 
 
 func _fauteuil(p: Vector3) -> void:
@@ -82,13 +210,13 @@ func _fauteuil(p: Vector3) -> void:
 func _bloc(couleur: Color, pos: Vector3, taille: Vector3, dur := false) -> void:
 	if not _lots.has(couleur):
 		_lots[couleur] = []
-	_lots[couleur].append(Transform3D(Basis.from_scale(taille), pos))
+	_lots[couleur].append(Transform3D(Basis.from_scale(taille), pos + _base))
 	if dur:
 		var forme := CollisionShape3D.new()
 		var boite := BoxShape3D.new()
 		boite.size = taille
 		forme.shape = boite
-		forme.position = pos
+		forme.position = pos + _base
 		_murs.add_child(forme)
 
 
@@ -98,7 +226,7 @@ func _texte(texte: String, pos: Vector3, angle: float, taille: int, couleur: Col
 	mot.font_size = taille
 	mot.pixel_size = 0.01
 	mot.modulate = couleur
-	mot.position = pos
+	mot.position = pos + _base
 	mot.rotation.y = angle
 	add_child(mot)
 
@@ -127,7 +255,7 @@ func _ecran() -> void:
 	_quad.size = Vector2(26, 12)
 	var vue := MeshInstance3D.new()
 	vue.mesh = _quad
-	vue.position = Vector3(0, 7.2, -27.5)
+	vue.position = Vector3(0, H + 7.2, -27.5)
 	add_child(vue)
 	_lecteur.position = Vector2(-5000, -5000)  # hors de l'écran du téléphone
 	_lecteur.finished.connect(_suivante)
