@@ -38,7 +38,7 @@ func _ready() -> void:
 			_bloc(Color(1.0, 0.85, 0.5), Vector3(18.8 * c, 5, z), Vector3(0.3, 0.7, 0.3))
 	_bloc(MUR, Vector3(0, 11, 28), Vector3(12, 6, 0.6))
 	_bloc(OR, Vector3(0, 8, 28.4), Vector3(12.4, 0.4, 0.4))
-	_texte("CINÉMA MON GBONHI", Vector3(0, 11, 28.5), 0.0, 130, 
+	_texte("sooshny cinéma", Vector3(0, 11, 28.5), 0.0, 130, OR)
 
 	# Fauteuils de luxe face à l'écran
 	for rang in 8:
