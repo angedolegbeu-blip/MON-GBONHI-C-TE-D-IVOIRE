@@ -1,4 +1,6 @@
 extends Node3D
+
+const Vehicule = preload("res://scripts/vehicule.gd")
 ## Parking, éclairage, palmiers et écran du stade (enfant du stade, entrée vers +Z).
 
 var _lots := {}
@@ -35,16 +37,48 @@ func _ready() -> void:
 			_bloc(Color(0.1, 0.6, 0.2), p + Vector3.UP * 6.2, Vector3(4, 0.3, 1))
 			_bloc(Color(0.1, 0.6, 0.2), p + Vector3.UP * 6.3, Vector3(1, 0.3, 4))
 
+	for grand in [["camion_futur", Vector3(-22, 0, 70)], ["car_voyage", Vector3(22, 0, 70)]]:
+		_voiture(Color.WHITE, grand[1], grand[0])
+		var v: Node3D = get_child(get_child_count() - 1)
+		v.global_transform = global_transform * Transform3D(Basis(Vector3.UP, PI / 2.0), grand[1])
+
 	_dessiner()
 	_ecran()
 
 
-func _voiture(couleur: Color, p: Vector3) -> void:
-	_bloc(couleur, p + Vector3.UP * 0.8, Vector3(2, 0.8, 4.2), true)
-	_bloc(Color(0.1, 0.15, 0.22), p + Vector3(0, 1.5, -0.3), Vector3(1.8, 0.7, 2))
-	for x in [-1.0, 1.0]:
-		for z in [-1.4, 1.4]:
-			_bloc(Color(0.03, 0.03, 0.03), p + Vector3(x, 0.4, z), Vector3(0.35, 0.8, 0.8))
+# Modèles garés au parking (voir vehicule.gd).
+const GARES := ["gt_argent", "baroudeur", "solaire", "grand_coupe", "suv_pagne", "pickup", "navette", "buggy", "limousine", "citadine", "ambulance", "police", "tricycle"]
+
+var _modeles := {}
+var _place := 0
+
+
+# Une voiture garée, que le joueur peut aussi conduire.
+func _voiture(_couleur: Color, p: Vector3, type := "") -> void:
+	if type == "":
+		type = GARES[_place % GARES.size()]
+		_place += 1
+	var ville := get_parent().get_parent().get_node_or_null("City")
+	if not _modeles.has(type):
+		var neuf: Node3D = Vehicule.creer(type, null, false)
+		_modeles[type] = ville._fusionner(neuf) if ville != null else neuf
+	var voiture := StaticBody3D.new()
+	add_child(voiture)
+	voiture.add_child(_modeles[type].duplicate())
+	voiture.top_level = true # position en coordonnées du monde
+	voiture.global_transform = global_transform * Transform3D(Basis(), p)
+	var taille := AABB()
+	for n in voiture.find_children("*", "MeshInstance3D", true, false):
+		var bloc: AABB = n.get_aabb()
+		taille = bloc if taille.size == Vector3.ZERO else taille.merge(bloc)
+	var forme := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(taille.size.x, taille.end.y, taille.size.z)
+	forme.shape = boite
+	forme.position = Vector3(0, taille.end.y / 2.0, taille.get_center().z)
+	voiture.add_child(forme)
+	if ville != null:
+		ville.get("_cars").append(voiture) # le bouton MONTER la reconnaît
 
 
 func _bloc(couleur: Color, pos: Vector3, taille: Vector3, dur := false) -> void:
