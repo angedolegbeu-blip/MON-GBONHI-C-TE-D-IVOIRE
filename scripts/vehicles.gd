@@ -12,15 +12,15 @@ var _waits := {}
 func _ready() -> void:
     # [modèle, départ, arrivée, voie, sur le pont, position de départ sur le trajet]
     for v in [
-        ["car_vip", Vector2(-290, 0), Vector2(290, 0), 3.0, true, 0.2],
+        ["car_vip", Vector2(-290, 120), Vector2(290, 120), 3.0, true, 0.2],
         ["minicar", Vector2(60, -120), Vector2(290, -120), 3.0, false, 0.1],
         ["taxi", Vector2(-60, 0), Vector2(60, 0), 2.2, false, 0.1],
         ["gbaka", Vector2(-290, -120), Vector2(-60, -120), 3.0, false, 0.6],
         ["supercar", Vector2(100, -290), Vector2(100, 290), 3.0, false, 0.45],
         ["berline_futur", Vector2(-100, -290), Vector2(-100, 290), 3.0, false, 0.55],
-        ["tout_terrain", Vector2(60, 120), Vector2(290, 120), 3.0, false, 0.1],
+        ["tout_terrain", Vector2(170, 120), Vector2(290, 120), 3.0, false, 0.1],
         ["coupe_luxe", Vector2(200, -290), Vector2(200, 290), 3.0, false, 0.5],
-        ["gros_4x4", Vector2(-290, 120), Vector2(-60, 120), 3.0, false, 0.7],
+        ["gros_4x4", Vector2(-290, 120), Vector2(-170, 120), 3.0, false, 0.7],
         ["sportive", Vector2(-60, 0), Vector2(60, 0), 2.2, false, 0.75],
     ]:
         var car := _vehicle(v[0])
