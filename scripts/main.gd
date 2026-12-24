@@ -35,7 +35,8 @@ func _ready() -> void:
 	ecran.devant = Vector2(247, -16)
 	add_child(ecran)
 	add_child(load("res://scripts/conduite.gd").new())
-	stade.add_child(load("res://scripts/decor_stade.gd").new())
+	stade.add_child(load("res://scripts/decor_stade.gd").new()
+	add_child(load("res://scripts/maison.gd").new())
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
