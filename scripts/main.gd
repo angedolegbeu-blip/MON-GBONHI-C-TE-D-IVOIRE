@@ -19,7 +19,7 @@ func _ready() -> void:
 	_build_quartier()
 	_create_touch_controls()
 	var stade = load("res://scripts/stadium.gd").new()
-	stade.position = Vector3(361, 0, 1)
+	stade.position = Vector3(379, 0, 1)
 	stade.rotation.y = -PI / 2
 	add_child(stade)
 	var panneau = load("res://scripts/panneau.gd").new()
