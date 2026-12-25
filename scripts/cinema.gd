@@ -205,11 +205,15 @@ func _parvis() -> void:
 
 func _palmier(p: Vector3) -> void:
 	_bloc(Color(0.93, 0.93, 0.9), p + Vector3.UP * 0.35, Vector3(2.0, 0.7, 2.0), true)
-	_bloc(Color(0.45, 0.28, 0.14), p + Vector3.UP * 3.2, Vector3(0.45, 5.2, 0.45), true)
-	var vert := Color(0.12, 0.55, 0.18)
-	_bloc(vert, p + Vector3.UP * 5.9, Vector3(4.2, 0.25, 0.9))
-	_bloc(vert, p + Vector3.UP * 6.0, Vector3(0.9, 0.25, 4.2))
-	_bloc(vert, p + Vector3.UP * 6.35, Vector3(1.8, 0.45, 1.8))
+	var arbre: Node3D = preload("res://scripts/palmier.gd").creer(5.6, p.x + p.z)
+	arbre.position = p + _base + Vector3.UP * 0.6
+	add_child(arbre)
+	var tronc := CollisionShape3D.new()
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(0.6, 2.6, 0.6)
+	tronc.shape = boite
+	tronc.position = p + _base + Vector3.UP * 2.0
+	_murs.add_child(tronc)
 
 
 func _fauteuil(p: Vector3) -> void:

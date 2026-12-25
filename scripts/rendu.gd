@@ -134,7 +134,7 @@ func _objet(objet: MeshInstance3D) -> void:
 			continue
 		# feuillage : sphères et palmes fines (pas les murs verts)
 		var mince: bool = objet.mesh is BoxMesh and objet.mesh.size.y < 0.6
-		if _est_vert(m.albedo_color) and (mince or objet.mesh is SphereMesh):
+		if _est_vert(m.albedo_color) and (mince or objet.mesh is SphereMesh or objet.mesh is ArrayMesh):
 			objet.set_surface_override_material(i, null)
 			objet.material_override = _feuillage(m.albedo_color, false)
 			return

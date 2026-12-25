@@ -141,16 +141,7 @@ func _make_tree(root: Node3D, pos: Vector3, palm: bool, rng: RandomNumberGenerat
     LP.add_cylinder_collider(body, 0.3, 3.0, Vector3(0, 1.5, 0))
     var trunk := Color(0.38, 0.25, 0.14)
     if palm:
-        body.add_child(LP.cylinder(0.18, 0.28, 5.5, trunk, Vector3(0, 2.75, 0)))
-        var green := Color(0.15, 0.5, 0.2)
-        for f in range(6):
-            var pivot := Node3D.new()
-            pivot.position = Vector3(0, 5.5, 0)
-            pivot.rotation.y = float(f) * TAU / 6.0
-            var frond := LP.box(Vector3(0.35, 0.08, 2.8), green, Vector3(0, 0, 1.3))
-            frond.rotation.x = 0.35
-            pivot.add_child(frond)
-            body.add_child(pivot)
+        body.add_child(preload("res://scripts/palmier.gd").creer(5.5, pos.x + pos.z * 3.0))
     else:
         body.add_child(LP.cylinder(0.25, 0.35, 2.6, trunk, Vector3(0, 1.3, 0)))
         var g := Color(0.18 + rng.randf() * 0.1, 0.5 + rng.randf() * 0.15, 0.2)

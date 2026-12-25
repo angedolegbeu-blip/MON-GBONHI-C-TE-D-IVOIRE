@@ -33,9 +33,18 @@ func _ready() -> void:
 			_bloc(gris, Vector3(6 * cote, 3, z), Vector3(0.25, 6, 0.25), true)
 			_bloc(Color(1.0, 0.9, 0.5), Vector3(6 * cote, 6.2, z), Vector3(0.9, 0.4, 0.9))
 			var p := Vector3(40 * cote, 0, z)
-			_bloc(Color(0.45, 0.28, 0.12), p + Vector3.UP * 3, Vector3(0.5, 6, 0.5), true)
-			_bloc(Color(0.1, 0.6, 0.2), p + Vector3.UP * 6.2, Vector3(4, 0.3, 1))
-			_bloc(Color(0.1, 0.6, 0.2), p + Vector3.UP * 6.3, Vector3(1, 0.3, 4))
+			var arbre: Node3D = preload("res://scripts/palmier.gd").creer(6.2, p.x + p.z)
+			arbre.position = p
+			add_child(arbre)
+			var corps := StaticBody3D.new()
+			corps.position = p
+			var forme := CollisionShape3D.new()
+			var boite := BoxShape3D.new()
+			boite.size = Vector3(0.6, 3.0, 0.6)
+			forme.shape = boite
+			forme.position = Vector3.UP * 1.5
+			corps.add_child(forme)
+			add_child(corps)
 
 	for grand in [["camion_futur", Vector3(-22, 0, 70)], ["car_voyage", Vector3(22, 0, 70)]]:
 		_voiture(Color.WHITE, grand[1], grand[0])

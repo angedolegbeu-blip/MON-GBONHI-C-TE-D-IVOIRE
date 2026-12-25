@@ -180,16 +180,13 @@ func _paves(x0: float, x1: float, z0: float, z1: float, a: Color, b: Color) -> v
 
 
 func _palmier(p: Vector3) -> void:
-	_bloc(p.x, 3.0, p.z, 0.4, 6.0, 0.4, BOIS.darkened(0.2), true)
-	for i in 7:
-		var palme := Node3D.new()
-		palme.position = p + Vector3(0, 6.0, 0)
-		palme.rotation.y = TAU * i / 7.0
-		add_child(palme)
-		var feuille := LP.box(Vector3(2.4, 0.08, 0.6), Color(0.16, 0.5, 0.2), Vector3(1.05, -0.2, 0))
-		feuille.rotation.z = -0.35
-		palme.add_child(feuille)
-	_boule(p + Vector3(0, 6.05, 0), Vector3(0.8, 0.6, 0.8), Color(0.2, 0.42, 0.15))
+	var arbre: Node3D = preload("res://scripts/palmier.gd").creer(6.0, p.x + p.z)
+	arbre.position = p
+	add_child(arbre)
+	var corps := StaticBody3D.new()
+	corps.position = p
+	LP.add_box_collider(corps, Vector3(0.6, 3.0, 0.6), Vector3(0, 1.5, 0))
+	add_child(corps)
 
 
 func _boule(pos: Vector3, taille: Vector3, couleur: Color) -> void:
