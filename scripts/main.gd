@@ -119,7 +119,7 @@ func _process(_delta):
 		var calque := CanvasLayer.new()
 		add_child(calque)
 		gps = Label.new()
-		gps.position = Vector2(300, 20)
-		gps.add_theme_font_size_override("font_size", 32)
+		gps.position = Vector2(30, 88)
+		gps.add_theme_font_size_override("font_size", 26)
 		calque.add_child(gps)
 	gps.text = "X %d   Z %d" % [player.position.x, player.position.z]

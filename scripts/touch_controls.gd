@@ -519,15 +519,23 @@ func _draw_menu() -> void:
     _draw_compass()
 
 
+func _plaque_or(rect: Rect2, texte: String) -> void:
+    var or_metal := preload("res://scripts/or_metal.gd")
+    draw_texture_rect(or_metal.plaque(int(rect.size.x), int(rect.size.y)), rect, false)
+    var pos := Vector2(rect.position.x, rect.position.y + rect.size.y / 2.0 + 9)
+    draw_string(ThemeDB.fallback_font, pos + Vector2(1, 1), texte, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 26, Color(1, 0.97, 0.8))
+    draw_string(ThemeDB.fallback_font, pos, texte, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 26, or_metal.TEXTE)
+
+
 func _draw() -> void:
     if brightness < 0.999:
         draw_rect(Rect2(Vector2.ZERO, _screen_size()), Color(0, 0, 0, 1.0 - brightness))
     if menu_open:
         _draw_menu()
         return
-    _box(Rect2(20, 20, 320, 60), "ARGENT : %d FCFA" % money, Color(0, 0, 0, 0.5))
+    _plaque_or(Rect2(20, 20, 320, 60), "ARGENT : %d FCFA" % money)
 
-    _box(_menu_button(), "MENU", Color(0, 0, 0, 0.5))
+    _plaque_or(_menu_button(), "MENU")
 
     var base := _joy_center if _move_touch != -1 else Vector2(170, _screen_size().y - 160)
     var knob := base

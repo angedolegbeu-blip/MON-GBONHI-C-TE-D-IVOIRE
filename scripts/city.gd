@@ -54,6 +54,7 @@ const BUILDING_SHADER := """
 shader_type spatial;
 uniform vec4 wall_color : source_color = vec4(0.85, 0.82, 0.75, 1.0);
 uniform vec4 glass_color : source_color = vec4(0.12, 0.2, 0.3, 1.0);
+uniform float nuit = 0.0;
 varying vec3 v_pos;
 varying vec3 v_nrm;
 void vertex() {
@@ -63,16 +64,20 @@ void vertex() {
 void fragment() {
 	vec3 col = wall_color.rgb;
 	float win = 0.0;
+	float allume = 0.0;
 	if (abs(v_nrm.y) < 0.5) {
 		float u = abs(v_nrm.x) > 0.5 ? v_pos.z : v_pos.x;
 		vec2 f = fract(vec2(u / 3.2, v_pos.y / 3.6));
 		win = step(0.18, f.x) * step(f.x, 0.82) * step(0.28, f.y) * step(f.y, 0.78);
 		col = mix(wall_color.rgb, glass_color.rgb, win);
+		// la nuit, une partie des fenêtres s'allume
+		vec2 case_f = floor(vec2(u / 3.2, v_pos.y / 3.6));
+		allume = win * step(0.55, fract(sin(dot(case_f, vec2(12.9898, 78.233))) * 43758.5453));
 	}
 	ALBEDO = col;
 	ROUGHNESS = mix(0.85, 0.06, win);
 	METALLIC = win * 0.75;
-	EMISSION = glass_color.rgb * win * 0.06;
+	EMISSION = glass_color.rgb * win * 0.06 * (1.0 - nuit) + vec3(1.0, 0.72, 0.36) * allume * nuit * 1.3;
 }
 """
 

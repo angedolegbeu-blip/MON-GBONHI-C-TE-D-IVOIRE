@@ -23,6 +23,10 @@ void fragment() {
 
 const CIEL := """
 shader_type sky;
+uniform vec3 horizon : source_color = vec3(0.96, 0.76, 0.56);
+uniform vec3 milieu : source_color = vec3(0.45, 0.66, 0.86);
+uniform vec3 zenith : source_color = vec3(0.13, 0.33, 0.68);
+uniform float nuit = 0.0;
 float alea(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float bruit(vec2 p) {
 	vec2 i = floor(p);
@@ -32,21 +36,22 @@ float bruit(vec2 p) {
 }
 void sky() {
 	float h = max(EYEDIR.y, 0.0);
-	vec3 horizon = vec3(0.96, 0.76, 0.56);
-	vec3 col = mix(horizon, vec3(0.45, 0.66, 0.86), smoothstep(0.0, 0.18, h));
-	col = mix(col, vec3(0.13, 0.33, 0.68), smoothstep(0.15, 0.8, h));
+	vec3 col = mix(horizon, milieu, smoothstep(0.0, 0.18, h));
+	col = mix(col, zenith, smoothstep(0.15, 0.8, h));
 	// nuages
 	vec2 p = EYEDIR.xz / (h + 0.18) * 1.6;
 	float n = bruit(p) * 0.55 + bruit(p * 2.3) * 0.28 + bruit(p * 5.1) * 0.17;
 	float nuage = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.2, h);
-	col = mix(col, vec3(1.0, 0.91, 0.8), nuage * 0.85);
+	col = mix(col, mix(mix(horizon, vec3(1.0), 0.6), horizon * 1.3, nuit), nuage * 0.85);
+	// étoiles
+	col += vec3(step(0.996, alea(floor(p * 90.0)))) * nuit * smoothstep(0.05, 0.3, h) * (1.0 - nuage);
 	// soleil et son halo
 	if (LIGHT0_ENABLED) {
 		float a = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
-		col += vec3(1.0, 0.65, 0.3) * pow(a, 12.0) * 0.3;
-		col += vec3(1.0, 0.9, 0.65) * smoothstep(0.9993, 0.9997, a) * 2.0;
+		col += LIGHT0_COLOR * pow(a, 12.0) * 0.3 * LIGHT0_ENERGY;
+		col += mix(vec3(1.0, 0.9, 0.65) * 2.0, vec3(0.85, 0.9, 1.0), nuit) * smoothstep(0.9993, 0.9997, a);
 	}
-	COLOR = EYEDIR.y < 0.0 ? mix(horizon, vec3(0.35, 0.3, 0.25), smoothstep(0.0, 0.3, -EYEDIR.y)) : col;
+	COLOR = EYEDIR.y < 0.0 ? mix(horizon, horizon * 0.35, smoothstep(0.0, 0.3, -EYEDIR.y)) : col;
 }
 """
 
@@ -67,6 +72,7 @@ func _ready() -> void:
 	if ville != null:
 		_voitures = ville.get("_cars")
 	_parcourir(jeu)
+	jeu.add_child(load("res://scripts/jour_nuit.gd").new())
 
 
 # lumière chaude de fin d'après-midi
