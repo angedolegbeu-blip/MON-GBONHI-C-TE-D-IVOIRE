@@ -3,7 +3,9 @@ extends Node3D
 
 const WATER := """
 shader_type spatial;
+varying vec3 monde;
 void vertex() {
+    monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     float a = VERTEX.x * 0.25 + TIME * 1.5;
     float b = VERTEX.z * 0.18 + TIME;
     VERTEX.y += (sin(a) + cos(b)) * 0.15;
@@ -11,8 +13,12 @@ void vertex() {
 }
 void fragment() {
     ALBEDO = vec3(0.05, 0.3, 0.42);
-    ROUGHNESS = 0.08;
-    METALLIC = 0.3;
+    // vaguelettes : le soleil scintille sur la lagune
+    float u = sin(monde.x * 1.3 + TIME * 1.7) + sin(monde.z * 0.7 - TIME * 1.1);
+    float v = sin(monde.z * 1.1 + TIME * 1.4) + sin((monde.x + monde.z) * 0.6 + TIME);
+    NORMAL = normalize((VIEW_MATRIX * vec4(u * 0.07, 1.0, v * 0.07, 0.0)).xyz);
+    ROUGHNESS = 0.12;
+    METALLIC = 0.5;
 }
 """
 

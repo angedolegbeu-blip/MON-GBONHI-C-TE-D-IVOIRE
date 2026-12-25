@@ -70,9 +70,9 @@ void fragment() {
 		col = mix(wall_color.rgb, glass_color.rgb, win);
 	}
 	ALBEDO = col;
-	ROUGHNESS = mix(0.85, 0.15, win);
-	METALLIC = win * 0.3;
-	EMISSION = glass_color.rgb * win * 0.12;
+	ROUGHNESS = mix(0.85, 0.06, win);
+	METALLIC = win * 0.75;
+	EMISSION = glass_color.rgb * win * 0.06;
 }
 """
 

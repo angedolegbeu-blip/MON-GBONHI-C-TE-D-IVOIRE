@@ -38,6 +38,7 @@ func _ready() -> void:
 	stade.add_child(load("res://scripts/decor_stade.gd").new())
 	add_child(load("res://scripts/maison.gd").new())
 	add_child(load("res://scripts/circulation.gd").new())
+	add_child(load("res://scripts/rendu.gd").new())
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
