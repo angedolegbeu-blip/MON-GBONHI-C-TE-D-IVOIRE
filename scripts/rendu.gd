@@ -21,6 +21,35 @@ void fragment() {
 }
 """
 
+const CIEL := """
+shader_type sky;
+float alea(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float bruit(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(alea(i), alea(i + vec2(1, 0)), f.x), mix(alea(i + vec2(0, 1)), alea(i + vec2(1, 1)), f.x), f.y);
+}
+void sky() {
+	float h = max(EYEDIR.y, 0.0);
+	vec3 horizon = vec3(0.96, 0.76, 0.56);
+	vec3 col = mix(horizon, vec3(0.45, 0.66, 0.86), smoothstep(0.0, 0.18, h));
+	col = mix(col, vec3(0.13, 0.33, 0.68), smoothstep(0.15, 0.8, h));
+	// nuages
+	vec2 p = EYEDIR.xz / (h + 0.18) * 1.6;
+	float n = bruit(p) * 0.55 + bruit(p * 2.3) * 0.28 + bruit(p * 5.1) * 0.17;
+	float nuage = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.2, h);
+	col = mix(col, vec3(1.0, 0.91, 0.8), nuage * 0.85);
+	// soleil et son halo
+	if (LIGHT0_ENABLED) {
+		float a = max(dot(EYEDIR, LIGHT0_DIRECTION), 0.0);
+		col += vec3(1.0, 0.65, 0.3) * pow(a, 12.0) * 0.3;
+		col += vec3(1.0, 0.9, 0.65) * smoothstep(0.9993, 0.9997, a) * 2.0;
+	}
+	COLOR = EYEDIR.y < 0.0 ? mix(horizon, vec3(0.35, 0.3, 0.25), smoothstep(0.0, 0.3, -EYEDIR.y)) : col;
+}
+"""
+
 var _shader := Shader.new()
 var _feuillages := {} # un seul matériau par couleur
 var _voitures: Array = []
@@ -33,11 +62,32 @@ func _ready() -> void:
 	var jeu := get_parent()
 	for enfant in jeu.get_children():
 		if enfant is WorldEnvironment:
-			enfant.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+			_ambiance(enfant.environment)
 	var ville := jeu.get_node_or_null("City")
 	if ville != null:
 		_voitures = ville.get("_cars")
 	_parcourir(jeu)
+
+
+# lumière chaude de fin d'après-midi
+func _ambiance(env: Environment) -> void:
+	var shader := Shader.new()
+	shader.code = CIEL
+	var matiere := ShaderMaterial.new()
+	matiere.shader = shader
+	env.sky.sky_material = matiere
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.ambient_light_color = Color(0.62, 0.68, 0.86) # ombres légèrement bleutées
+	env.ambient_light_energy = 0.45
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC # évite les blancs brûlés
+	env.tonemap_exposure = 0.9
+	env.tonemap_white = 5.0
+	env.fog_light_color = Color(0.9, 0.74, 0.6) # brume dorée au loin
+	env.fog_density = 0.0022
+	var soleil: DirectionalLight3D = get_parent().get_node("Sun")
+	soleil.rotation_degrees = Vector3(-34.0, -35.0, 0.0)
+	soleil.light_color = Color(1.0, 0.84, 0.62)
+	soleil.light_energy = 1.0
 
 
 func _parcourir(noeud: Node) -> void:
