@@ -47,8 +47,15 @@ func _solidify(node: Node, cars: Array) -> void:
         for child in node.get_children():
             if child is CollisionObject3D:
                 has_body = true
-        if not has_body and size.y >= 0.5 and maxf(size.x, size.z) >= 1.0:
+        var large := size.y >= 0.5 and maxf(size.x, size.z) >= 1.0
+        var poteau := size.y >= 1.5 and minf(size.x, size.z) >= 0.2
+        if not has_body and (large or poteau):
             node.add_child(_box_body(size, Vector3.ZERO))
+    # poteaux, troncs et colonnes ronds
+    if node is MeshInstance3D and node.mesh is CylinderMesh and node.get_child_count() == 0:
+        var rayon: float = maxf(node.mesh.top_radius, node.mesh.bottom_radius)
+        if node.mesh.height >= 1.5 and rayon >= 0.1:
+            node.add_child(_box_body(Vector3(rayon * 2.0, node.mesh.height, rayon * 2.0), Vector3.ZERO))
     for child in node.get_children():
         _solidify(child, cars)
 

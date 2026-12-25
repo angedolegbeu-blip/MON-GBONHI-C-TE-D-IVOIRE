@@ -55,7 +55,9 @@ func _ready() -> void:
 		if not entree:
 			for rang in 4:
 				var hr := 4.0 - rang
-				_bloc(rouge, x, z, p + z * (2.0 + rang * 1.8) + Vector3.UP * (hr / 2), Vector3(long * 0.82, hr, 1.8))
+				var place := p + z * (2.0 + rang * 1.8) + Vector3.UP * (hr / 2)
+				_bloc(rouge, x, z, place, Vector3(long * 0.82, hr, 1.8))
+				_collision(x, z, place, Vector3(long * 0.82, hr, 1.8))
 
 	# Pelouse et lignes
 	_plat(Color(0.1, 0.45, 0.15), Vector3(0, 0.05, 0), Vector3(36, 0.1, 24))
@@ -67,6 +69,7 @@ func _ready() -> void:
 		_plat(Color.WHITE, Vector3(18 * cote, 2.4, 0), Vector3(0.2, 0.2, 7))
 		for poteau in [-1, 1]:
 			_plat(Color.WHITE, Vector3(18 * cote, 1.2, 3.5 * poteau), Vector3(0.2, 2.4, 0.2))
+			_collision(Vector3.RIGHT, Vector3.BACK, Vector3(18 * cote, 1.2, 3.5 * poteau), Vector3(0.2, 2.4, 0.2))
 
 	# Sol solide sous le stade
 	_collision(Vector3.RIGHT, Vector3.BACK, Vector3(0, -0.5, 0), Vector3(RX * 2, 1, RZ * 2))

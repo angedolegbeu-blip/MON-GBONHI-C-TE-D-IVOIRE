@@ -117,6 +117,10 @@ func _joint(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> Node3D
 
 
 func _dancer(pos: Vector3, shirt: Color) -> void:
+    var corps := StaticBody3D.new()
+    corps.position = pos
+    LP.add_box_collider(corps, Vector3(0.6, 1.8, 0.5), Vector3(0, 0.9, 0))
+    add_child(corps)
     var root := Node3D.new()
     root.position = pos
     add_child(root)

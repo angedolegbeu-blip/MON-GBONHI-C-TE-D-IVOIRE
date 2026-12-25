@@ -91,3 +91,5 @@ func _process(_delta: float) -> void:
     var player: Node3D = get_parent().get_node_or_null("Player")
     if player != null:
         _wind.position = player.position + Vector3(0, 3, 0)
+        # pas de vent dans le cinéma (bâtiment placé en 98, 0, -348)
+        _wind.visible = not (absf(player.position.x - 98.0) < 22.0 and absf(player.position.z + 348.0) < 30.0)

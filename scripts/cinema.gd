@@ -12,6 +12,13 @@ var _base := Vector3.ZERO # hauteur ajoutée à tout ce qui est construit
 
 const H := 7.0 # hauteur du rez-de-chaussée
 
+var _sieges: Array[Vector3] = [] # positions locales des fauteuils
+var _menu := VBoxContainer.new()
+var _cam_salle := Camera3D.new() # vue quand on est assis
+var _assis := false
+var _avant := Vector3.ZERO
+var _proche := -1
+
 const OR := Color(0.95, 0.72, 0.2)
 const VELOURS := Color(0.5, 0.03, 0.08)
 const MUR := Color(0.12, 0.05, 0.08)
@@ -20,6 +27,12 @@ const CUIR := Color(0.25, 0.13, 0.07)
 
 func _ready() -> void:
 	add_child(_murs)
+	add_child(_cam_salle)
+	var calque := CanvasLayer.new()
+	calque.layer = 8
+	add_child(calque)
+	_menu.position = Vector2(20, 170)
+	calque.add_child(_menu)
 	_parvis()
 	_rez_de_chaussee()
 	_escaliers()
@@ -49,10 +62,10 @@ func _ready() -> void:
 	# Salon d'entrée : canapés, tables basses et lustres
 	for c in [-1, 1]:
 		_bloc(CUIR, Vector3(13 * c, 0.5, 19), Vector3(7, 0.6, 2.4), true)
-		_bloc(CUIR, Vector3(13 * c, 1.3, 20), Vector3(7, 1.4, 0.6))
+		_bloc(CUIR, Vector3(13 * c, 1.3, 20), Vector3(7, 1.4, 0.6), true)
 		for bout in [-1, 1]:
-			_bloc(OR, Vector3(13 * c + 3.6 * bout, 0.9, 19), Vector3(0.4, 1, 2.4))
-		_bloc(OR, Vector3(13 * c, 0.6, 16), Vector3(3, 0.15, 1.6))
+			_bloc(OR, Vector3(13 * c + 3.6 * bout, 0.9, 19), Vector3(0.4, 1, 2.4), true)
+		_bloc(OR, Vector3(13 * c, 0.6, 16), Vector3(3, 0.15, 1.6), true)
 		_bloc(CUIR, Vector3(13 * c, 0.3, 16), Vector3(0.4, 0.6, 0.4))
 	for z in [-10.0, 6.0, 20.0]:
 		_bloc(OR, Vector3(0, 13, z), Vector3(0.2, 2, 0.2))
@@ -182,11 +195,11 @@ func _parvis() -> void:
 			_bloc(MUR, Vector3(x, 2.0, z), Vector3(0.2, 4.0, 0.2), true)
 			_bloc(Color(1.0, 0.92, 0.6), Vector3(x, 4.2, z), Vector3(0.7, 0.5, 0.7))
 		_bloc(CUIR, Vector3(x + 4.0 * c, 0.5, 43), Vector3(3.2, 0.2, 0.9), true)
-		_bloc(CUIR, Vector3(x + 4.0 * c, 0.95, 43.5), Vector3(3.2, 0.7, 0.15))
+		_bloc(CUIR, Vector3(x + 4.0 * c, 0.95, 43.5), Vector3(3.2, 0.7, 0.15), true)
 		# massifs de fleurs
 		for i in 8:
 			var p := Vector3(x + 8.0 * c + (i % 4) * 1.2 * c, 0, 44.0 + (i / 4) * 1.4)
-			_bloc(Color(0.1, 0.45, 0.15), p + Vector3.UP * 0.25, Vector3(1.0, 0.5, 1.0))
+			_bloc(Color(0.1, 0.45, 0.15), p + Vector3.UP * 0.25, Vector3(1.0, 0.5, 1.0), true)
 			_bloc([Color(0.95, 0.2, 0.4), Color(1.0, 0.75, 0.1)][i % 2], p + Vector3.UP * 0.6, Vector3(0.45, 0.25, 0.45))
 
 
@@ -200,6 +213,14 @@ func _palmier(p: Vector3) -> void:
 
 
 func _fauteuil(p: Vector3) -> void:
+	_sieges.append(p + _base)
+	# une seule collision par fauteuil (léger pour le téléphone)
+	var boite := BoxShape3D.new()
+	boite.size = Vector3(1.9, 2.3, 1.45)
+	var forme := CollisionShape3D.new()
+	forme.shape = boite
+	forme.position = p + _base + Vector3(0, 1.15, 0.08)
+	_murs.add_child(forme)
 	_bloc(VELOURS, p + Vector3(0, 0.6, 0), Vector3(1.5, 0.4, 1.3))
 	_bloc(VELOURS, p + Vector3(0, 1.4, 0.65), Vector3(1.5, 1.6, 0.3))
 	_bloc(OR, p + Vector3(0, 2.25, 0.65), Vector3(1.6, 0.12, 0.35))
@@ -273,7 +294,88 @@ func _suivante() -> void:
 			return
 
 
+func _bouton(texte: String, action: Callable) -> void:
+	var b := Button.new()
+	b.text = texte
+	b.custom_minimum_size = Vector2(300, 70)
+	b.add_theme_font_size_override("font_size", 24)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.set_meta("action", action)
+	_menu.add_child(b)
+
+
+func _vider() -> void:
+	for b in _menu.get_children():
+		_menu.remove_child(b)
+		b.queue_free()
+
+
+func _input(event: InputEvent) -> void:
+	if not _menu.visible or not (event is InputEventScreenTouch and event.pressed):
+		return
+	for b in _menu.get_children():
+		if b.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+			b.get_meta("action").call()
+			return
+
+
+func _asseoir(i: int) -> void:
+	var joueur: Node3D = get_parent().get_node("Player")
+	_assis = true
+	_avant = joueur.global_position
+	joueur.velocity = Vector3.ZERO
+	joueur.set_physics_process(false)
+	var s := _sieges[i]
+	joueur.global_position = to_global(s + Vector3(0, 0.11, 0.25))
+	joueur.get("_model").rotation.y = 0.0 # face à l'écran
+	for jambe in joueur.get("_legs"):
+		jambe.rotation.x = PI / 2
+	for bras in joueur.get("_arms"):
+		bras.rotation.x = 0.4
+	_cam_salle.look_at_from_position(to_global(s + Vector3(0, 3.0, 3.6)), to_global(Vector3(s.x * 0.4, H + 6.0, -27.5)))
+	_cam_salle.current = true
+	_vider()
+	_bouton("Se lever", _lever)
+
+
+func _lever() -> void:
+	var joueur: Node3D = get_parent().get_node("Player")
+	_assis = false
+	for membre in joueur.get("_legs") + joueur.get("_arms"):
+		membre.rotation.x = 0.0
+	joueur.global_position = _avant
+	joueur.set_physics_process(true)
+	joueur.get("_camera").current = true
+	_proche = -1
+	_vider()
+
+
+func _chercher_siege() -> void:
+	var joueur: Node3D = get_parent().get_node_or_null("Player")
+	if joueur == null:
+		return
+	_menu.visible = joueur.controls == null or not joueur.controls.menu_open
+	if _assis:
+		return
+	var p := to_local(joueur.global_position)
+	var proche := -1
+	var distance := 1.6
+	if absf(p.y - H) < 1.5:
+		for i in _sieges.size():
+			var d := Vector2(p.x - _sieges[i].x, p.z - _sieges[i].z).length()
+			if d < distance:
+				distance = d
+				proche = i
+	if proche != _proche:
+		_proche = proche
+		_vider()
+		if proche >= 0:
+			_bouton("S'asseoir", _asseoir.bind(proche))
+
+
 func _process(_delta: float) -> void:
+	_chercher_siege()
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return

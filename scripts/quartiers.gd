@@ -284,6 +284,7 @@ func _scatter_trees(rect: Array, count: int) -> void:
 		trunks.append(Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(px, 1.5 * s, pz)))
 		crowns.append(Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(px, 4.8 * s, pz)))
 		tcols.append(Color(0.35, 0.22, 0.12))
+		_collider(Vector3(px, 1.5 * s, pz), Vector3(0.6 * s, 3.0 * s, 0.6 * s))
 		ccols.append(Color(0.15 + _rng.randf() * 0.1, 0.45 + _rng.randf() * 0.25, 0.15))
 	_multi(_trunk_mesh, _vc, trunks, tcols)
 	_multi(_crown_mesh, _vc, crowns, ccols)
