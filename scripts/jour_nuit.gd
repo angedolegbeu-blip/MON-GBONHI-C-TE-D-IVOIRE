@@ -14,6 +14,7 @@ var _halos := StandardMaterial3D.new()
 var _torche := OmniLight3D.new()
 var _bouton := Button.new()
 var _attente := 0.0
+var _eclairage := preload("res://scripts/eclairage.gd").new()
 
 
 func _ready() -> void:
@@ -40,11 +41,19 @@ func _ready() -> void:
 	var calque := CanvasLayer.new()
 	calque.layer = 8
 	add_child(calque)
-	_bouton.custom_minimum_size = Vector2(200, 56)
+	_bouton.custom_minimum_size = Vector2(200, 60)
 	_bouton.add_theme_font_size_override("font_size", 22)
 	_bouton.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bouton.position = Vector2(get_viewport().get_visible_rect().size.x / 2.0 - 100.0, 20.0)
+	var or_metal := preload("res://scripts/or_metal.gd")
+	var fond := StyleBoxTexture.new()
+	fond.texture = or_metal.plaque(200, 60)
+	for etat in ["normal", "hover", "pressed", "focus"]:
+		_bouton.add_theme_stylebox_override(etat, fond)
+	for nom in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_bouton.add_theme_color_override(nom, or_metal.TEXTE)
 	calque.add_child(_bouton)
+	add_child(_eclairage)
 	_appliquer()
 
 
@@ -135,6 +144,7 @@ func _appliquer() -> void:
 		m.emission = Color(1.0, 0.72, 0.36)
 		m.emission_energy_multiplier = nuit * _pont_mats[m]
 	_halos.albedo_color.a = nuit
+	_eclairage.regler(nuit)
 	_torche.light_energy = nuit * 0.8
 	_torche.visible = nuit > 0.05
 

@@ -4,6 +4,7 @@ extends Node3D
 var _cars: Array = []
 var _doors: Array = []
 var _drive: Node
+var _feux: Node # eclairage.gd
 
 
 func _ready() -> void:
@@ -129,6 +130,10 @@ func _blocked(n: int, player: Node3D) -> bool:
     var me: Dictionary = _cars[n]
     var pos: Vector3 = me.node.position
     var dir: Vector2 = me.dir
+    if _feux == null:
+        _feux = get_parent().find_child("Eclairage", true, false)
+    if _feux != null and _feux.arret(pos, dir, me.len):
+        return true
     if player != null and player.visible and absf(player.position.y - pos.y) < 3.0:
         var to := Vector2(player.position.x - pos.x, player.position.z - pos.z)
         if to.dot(dir) > 0.0 and to.dot(dir) < me.len / 2.0 + 5.0 and absf(to.cross(dir)) < 2.2:
