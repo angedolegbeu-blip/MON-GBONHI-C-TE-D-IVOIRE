@@ -126,33 +126,191 @@ func _garage() -> void:
 	_bloc(19.1, 2.3, 4.9, 0.5, 4.6, 0.5, NOIR, true)
 	_bloc(12.1, 4.45, 4.9, 14.5, 0.5, 0.5, NOIR)
 	_bloc(12, 4.3, 0.3, 14, 0.2, 9, BLANC, true)
-	# voiture grise (décor)
-	var gris := Color(0.72, 0.74, 0.78)
-	_bloc(12, 0.85, 0.8, 2.3, 0.8, 4.8, gris, true)
-	_bloc(12, 1.55, 0.5, 2.0, 0.7, 2.4, VITRE)
-	_bloc(12, 1.95, 0.5, 2.05, 0.12, 2.0, gris)
-	for x in [10.85, 13.15]:
-		for z in [-0.7, 2.3]:
-			_bloc(x, 0.45, z, 0.35, 0.8, 0.8, NOIR)
-		_bloc(12 + (x - 12) * 0.6, 1.0, 3.22, 0.5, 0.2, 0.05, Color(1.0, 0.97, 0.8))
+	_voiture_concept(Vector3(12, 0.06, 0.6))
 
 
+# Devanture pavée jusqu'à la route goudronnée (z local 32.5 = bord de la route).
 func _jardin() -> void:
-	var dalle := Color(0.78, 0.78, 0.76)
-	var herbe := Color(0.25, 0.55, 0.2)
-	_bloc(12, 0.03, 8.6, 13, 0.06, 7.6, dalle) # allée du garage
-	for i in 4:
-		_bloc(-7.3, 0.04, 5.6 + i * 1.6, 3.6, 0.08, 1.2, dalle)
-	_bloc(-14.3, 0.02, 8.5, 9.4, 0.04, 7.0, herbe)
-	_bloc(0.0, 0.02, 8.5, 9.6, 0.04, 7.0, herbe)
-	for x in [-16.5, -11.0, -2.5, 2.0]:
-		_bloc(x, 0.3, 6.2, 1.4, 0.55, 0.9, herbe.darkened(0.2))
-		_bloc(x, 0.65, 6.2, 0.9, 0.2, 0.6, Color(0.6, 0.45, 0.75))
-	# palmier
-	_bloc(-20.3, 3.0, 6.5, 0.45, 6.0, 0.45, BOIS, true)
-	_bloc(-20.3, 6.1, 6.5, 4.0, 0.2, 0.8, herbe)
-	_bloc(-20.3, 6.2, 6.5, 0.8, 0.2, 4.0, herbe)
-	_bloc(-20.3, 6.45, 6.5, 1.8, 0.4, 1.8, herbe)
+	var herbe := Color(0.22, 0.52, 0.18)
+	var bordure := Color(0.93, 0.93, 0.9)
+	_paves(5.2, 19.0, 4.5, 29.4, Color(0.62, 0.62, 0.63), Color(0.72, 0.71, 0.69)) # allée du garage
+	_paves(-9.6, -5.0, 4.5, 29.4, Color(0.75, 0.5, 0.36), Color(0.83, 0.62, 0.45)) # allée de la porte
+	_paves(-21.0, 21.0, 29.4, 32.6, Color(0.55, 0.55, 0.57), Color(0.66, 0.66, 0.67)) # trottoir
+	for pelouse in [[-21.0, -9.9], [-4.7, 4.9], [19.3, 21.0]]:
+		var milieu: float = (pelouse[0] + pelouse[1]) / 2.0
+		var large: float = pelouse[1] - pelouse[0]
+		_bloc(milieu, 0.04, 17.0, large, 0.08, 24.6, herbe)
+		for x in pelouse:
+			_bloc(x, 0.11, 17.0, 0.2, 0.22, 24.8, bordure)
+	for x in [-16.5, -11.8, -2.6, 2.6]:
+		_boule(Vector3(x, 0.45, 6.2), Vector3(1.8, 0.9, 1.1), herbe.darkened(0.15))
+		for i in 5:
+			_boule(Vector3(x - 0.6 + i * 0.3, 0.9, 6.3 + 0.25 * (i % 2)), Vector3(0.28, 0.28, 0.28), Color(0.62, 0.4, 0.8))
+	for place in [Vector3(-18.5, 0, 9), Vector3(-15, 0, 23), Vector3(0, 0, 23), Vector3(20.1, 0, 12), Vector3(20.1, 0, 25)]:
+		_palmier(place)
+	for z in [9.0, 16.0, 23.0, 28.6]:
+		for x in [-10.3, -4.3, 4.6]:
+			_bloc(x, 0.55, z, 0.14, 1.0, 0.14, NOIR, true)
+			_lumiere(Vector3(x, 1.18, z), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.86, 0.55))
+
+
+func _paves(x0: float, x1: float, z0: float, z1: float, a: Color, b: Color) -> void:
+	_bloc((x0 + x1) / 2.0, 0.035, (z0 + z1) / 2.0, x1 - x0, 0.07, z1 - z0, a.darkened(0.45)) # joints
+	var colonnes := int(round((x1 - x0) / 1.15))
+	var rangs := int(round((z1 - z0) / 1.15))
+	var pas := Vector2((x1 - x0) / colonnes, (z1 - z0) / rangs)
+	for teinte in 2:
+		var cube := BoxMesh.new()
+		cube.size = Vector3(pas.x - 0.07, 0.04, pas.y - 0.07)
+		cube.material = LP.material(a if teinte == 0 else b)
+		var places: Array[Vector3] = []
+		for i in colonnes:
+			for j in rangs:
+				if (i + j) % 2 == teinte:
+					places.append(Vector3(x0 + (i + 0.5) * pas.x, 0.072, z0 + (j + 0.5) * pas.y))
+		var lot := MultiMesh.new()
+		lot.transform_format = MultiMesh.TRANSFORM_3D
+		lot.mesh = cube
+		lot.instance_count = places.size()
+		for i in places.size():
+			lot.set_instance_transform(i, Transform3D(Basis(), places[i]))
+		var objet := MultiMeshInstance3D.new()
+		objet.multimesh = lot
+		add_child(objet)
+
+
+func _palmier(p: Vector3) -> void:
+	_bloc(p.x, 3.0, p.z, 0.4, 6.0, 0.4, BOIS.darkened(0.2), true)
+	for i in 7:
+		var palme := Node3D.new()
+		palme.position = p + Vector3(0, 6.0, 0)
+		palme.rotation.y = TAU * i / 7.0
+		add_child(palme)
+		var feuille := LP.box(Vector3(2.4, 0.08, 0.6), Color(0.16, 0.5, 0.2), Vector3(1.05, -0.2, 0))
+		feuille.rotation.z = -0.35
+		palme.add_child(feuille)
+	_boule(p + Vector3(0, 6.05, 0), Vector3(0.8, 0.6, 0.8), Color(0.2, 0.42, 0.15))
+
+
+func _boule(pos: Vector3, taille: Vector3, couleur: Color) -> void:
+	var objet := LP.sphere(0.5, couleur, pos, 14)
+	objet.scale = taille
+	add_child(objet)
+
+
+func _lumiere(pos: Vector3, taille: Vector3, couleur: Color, parent: Node3D = self) -> void:
+	var objet := LP.sphere(0.5, couleur, pos, 14)
+	objet.scale = taille
+	objet.material_override = _matiere(couleur, 0.0, 0.4, 1.6)
+	parent.add_child(objet)
+
+
+func _matiere(couleur: Color, metal: float, rugosite: float, eclat := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = couleur
+	m.metallic = metal
+	m.roughness = rugosite
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if eclat > 0.0:
+		m.emission_enabled = true
+		m.emission = couleur
+		m.emission_energy_multiplier = eclat
+	return m
+
+
+# Carrosserie lisse : des coupes [z, demi-largeur, bas, haut] reliées entre elles.
+func _galbe(parent: Node3D, coupes: Array, matiere: Material, decalage_x := 0.0) -> void:
+	# coupes intermédiaires (courbe de Catmull-Rom) pour des lignes bien rondes
+	var fines: Array = []
+	for i in coupes.size() - 1:
+		for k in 5:
+			var coupe := []
+			for c in 4:
+				coupe.append(cubic_interpolate(coupes[i][c], coupes[i + 1][c],
+					coupes[maxi(i - 1, 0)][c], coupes[mini(i + 2, coupes.size() - 1)][c], k / 5.0))
+			fines.append(coupe)
+	fines.append(coupes[-1])
+	const N := 28
+	var outil := SurfaceTool.new()
+	outil.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for coupe in fines:
+		var centre: float = (coupe[2] + coupe[3]) / 2.0
+		var demi: float = maxf((coupe[3] - coupe[2]) / 2.0, 0.01)
+		for j in N:
+			var angle := TAU * j / N
+			var cx := cos(angle)
+			var cy := sin(angle)
+			outil.add_vertex(Vector3(decalage_x + signf(cx) * pow(absf(cx), 0.75) * maxf(coupe[1], 0.01),
+				centre + signf(cy) * pow(absf(cy), 0.75) * demi, coupe[0]))
+	for i in fines.size() - 1:
+		for j in N:
+			var a := i * N + j
+			var b := i * N + (j + 1) % N
+			for sommet in [a, a + N, b, b, a + N, b + N]:
+				outil.add_index(sommet)
+	for bout in [0, fines.size() - 1]: # on ferme les deux extrémités
+		var coupe: Array = fines[bout]
+		var milieu_i: int = fines.size() * N + (0 if bout == 0 else 1)
+		outil.add_vertex(Vector3(decalage_x, (coupe[2] + coupe[3]) / 2.0, coupe[0]))
+		for j in N:
+			var a: int = bout * N + j
+			var b: int = bout * N + (j + 1) % N
+			for sommet in ([milieu_i, a, b] if bout == 0 else [milieu_i, b, a]):
+				outil.add_index(sommet)
+	outil.generate_normals()
+	var objet := MeshInstance3D.new()
+	objet.mesh = outil.commit()
+	objet.material_override = matiere
+	parent.add_child(objet)
+
+
+# Voiture futuriste d'après la photo, sans logo. Avant vers +z.
+func _voiture_concept(pos: Vector3) -> void:
+	var auto := Node3D.new()
+	auto.position = pos
+	add_child(auto)
+	var blanc := _matiere(Color(0.9, 0.91, 0.96), 0.35, 0.22)
+	var verre := _matiere(Color(0.03, 0.035, 0.06), 0.7, 0.08)
+	var violet := _matiere(Color(0.36, 0.06, 0.62), 0.2, 0.15, 0.9)
+	# caisse basse et grande bulle vitrée
+	_galbe(auto, [[-2.75, 0.55, 0.5, 0.85], [-2.35, 1.0, 0.32, 1.2], [-1.0, 1.3, 0.25, 1.2], [1.0, 1.3, 0.25, 1.14], [2.2, 1.05, 0.3, 1.0], [2.62, 0.75, 0.42, 0.75]], blanc)
+	_galbe(auto, [[-2.55, 0.3, 0.85, 1.05], [-1.8, 0.95, 0.7, 1.62], [-0.5, 1.2, 0.55, 1.95], [0.6, 1.15, 0.55, 1.9], [1.7, 0.95, 0.6, 1.45], [2.55, 0.8, 0.55, 1.02], [2.78, 0.6, 0.6, 0.85]], verre)
+	# grandes vitres latérales noires entre les roues
+	for c in [-1.0, 1.0]:
+		_galbe(auto, [[-1.15, 0.03, 0.85, 1.05], [-0.6, 0.1, 0.72, 1.48], [0.4, 0.11, 0.7, 1.52], [1.15, 0.03, 0.82, 1.08]], verre, 1.25 * c)
+		_galbe(auto, [[-1.3, 0.05, 0.35, 0.6], [-0.7, 0.14, 0.26, 0.74], [0.7, 0.14, 0.26, 0.74], [1.3, 0.05, 0.35, 0.6]], blanc, 1.27 * c) # bas de caisse
+	# jupe noire et panneau violet lumineux à l'avant
+	_galbe(auto, [[-2.3, 1.0, 0.18, 0.4], [2.3, 1.0, 0.18, 0.4], [2.7, 0.7, 0.24, 0.42]], verre)
+	_galbe(auto, [[2.45, 0.93, 0.4, 1.0], [2.75, 0.9, 0.4, 0.96], [2.84, 0.78, 0.46, 0.9]], violet)
+	for c in [-1.0, 1.0]:
+		# ailes rondes au-dessus des roues
+		for essieu in [-1.75, 1.75]:
+			_galbe(auto, [[essieu - 1.05, 0.05, 0.55, 0.7], [essieu - 0.75, 0.3, 0.55, 1.2], [essieu, 0.36, 0.62, 1.42], [essieu + 0.75, 0.33, 0.45, 1.22], [essieu + 1.08, 0.08, 0.5, 0.75]], blanc, 1.25 * c)
+			# roues à flasques blancs et moyeu violet
+			var roue := Node3D.new()
+			roue.position = Vector3(1.38 * c, 0.6, essieu)
+			auto.add_child(roue)
+			for disque in [[0.6, 0.34, 0.0, verre], [0.52, 0.1, 0.19, blanc], [0.16, 0.08, 0.25, violet], [0.07, 0.06, 0.3, blanc]]:
+				var forme := CylinderMesh.new()
+				forme.top_radius = disque[0]
+				forme.bottom_radius = disque[0]
+				forme.height = disque[1]
+				forme.radial_segments = 32
+				var objet := MeshInstance3D.new()
+				objet.mesh = forme
+				objet.material_override = disque[3]
+				objet.rotation.z = PI / 2
+				objet.position.x = disque[2] * c
+				roue.add_child(objet)
+		_lumiere(Vector3(1.27 * c, 0.98, 2.74), Vector3(0.2, 0.2, 0.12), Color(1.0, 0.88, 0.95), auto)
+	var lampe := OmniLight3D.new() # éclaire le garage
+	lampe.position = Vector3(-1.5, 3.3, 3.0)
+	lampe.omni_range = 7.0
+	lampe.light_energy = 0.9
+	auto.add_child(lampe)
+	var corps := StaticBody3D.new()
+	LP.add_box_collider(corps, Vector3(3.2, 1.6, 5.6), Vector3(0, 0.9, 0))
+	auto.add_child(corps)
 
 
 func _meubles() -> void:
