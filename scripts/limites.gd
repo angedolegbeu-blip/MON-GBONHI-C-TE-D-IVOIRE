@@ -1,21 +1,24 @@
 extends Node3D
-## Limites de la zone de jeu : un mur tout autour de la carte.
-## Pour agrandir ou réduire la zone, changer les 4 valeurs ci-dessous.
+## Limites de la zone de jeu : un mur qui suit le contour des zones construites.
+## Chaque point est un coin du mur (X, Z) ; les déplacer pour agrandir ou réduire.
 
 const LP = preload("res://scripts/lowpoly.gd")
 
-const X_MIN := -320.0
-const X_MAX := 450.0
-const Z_MIN := -400.0
-const Z_MAX := 530.0
+const CONTOUR: Array[Vector2] = [
+	Vector2(-310, -310), Vector2(60, -310),
+	Vector2(60, -390), Vector2(140, -390), Vector2(140, -310), # cinéma
+	Vector2(310, -310), Vector2(310, -80),
+	Vector2(435, -80), Vector2(435, 80), Vector2(310, 80), # stade
+	Vector2(310, 310), Vector2(272, 310),
+	Vector2(272, 505), Vector2(128, 505), Vector2(128, 310), # la cité
+	Vector2(-310, 310),
+]
 const PAN := 10.0 # longueur d'un pan de mur
 
 
 func _ready() -> void:
-	_mur(Vector2(X_MIN, Z_MIN), Vector2(X_MAX, Z_MIN))
-	_mur(Vector2(X_MIN, Z_MAX), Vector2(X_MAX, Z_MAX))
-	_mur(Vector2(X_MIN, Z_MIN), Vector2(X_MIN, Z_MAX))
-	_mur(Vector2(X_MAX, Z_MIN), Vector2(X_MAX, Z_MAX))
+	for i in CONTOUR.size():
+		_mur(CONTOUR[i], CONTOUR[(i + 1) % CONTOUR.size()])
 
 
 func _mur(a: Vector2, b: Vector2) -> void:

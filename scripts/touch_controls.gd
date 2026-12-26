@@ -22,6 +22,7 @@ var jump_requested := false
 var shoot_requested := false
 var punch_requested := false
 var sprint_held := false
+var pc := false        # vrai sur ordinateur (voir pc.gd)
 var money := 0
 var volume := 1.0
 var menu_open := false
@@ -282,6 +283,9 @@ func _press(index: int, pos: Vector2) -> void:
     var half := _screen_size().x * 0.5
     if _menu_button().has_point(pos):
         _set_menu(true)
+    elif pc:
+        if _look_touch == -1:
+            _look_touch = index
     elif _jump_center().distance_to(pos) <= JUMP_RADIUS:
         _jump_touch = index
         jump_requested = true
@@ -536,6 +540,8 @@ func _draw() -> void:
     _plaque_or(Rect2(20, 20, 320, 60), "ARGENT : %d FCFA" % money)
 
     _plaque_or(_menu_button(), "MENU")
+    if pc:
+        return
 
     var base := _joy_center if _move_touch != -1 else Vector2(170, _screen_size().y - 160)
     var knob := base

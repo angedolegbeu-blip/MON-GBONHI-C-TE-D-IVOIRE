@@ -41,6 +41,7 @@ func _ready() -> void:
 	add_child(load("res://scripts/limites.gd").new())
 	add_child(load("res://scripts/circulation.gd").new())
 	add_child(load("res://scripts/rendu.gd").new())
+	add_child(load("res://scripts/pc.gd").new())
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
