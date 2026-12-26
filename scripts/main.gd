@@ -37,6 +37,8 @@ func _ready() -> void:
 	add_child(load("res://scripts/conduite.gd").new())
 	stade.add_child(load("res://scripts/decor_stade.gd").new())
 	add_child(load("res://scripts/maison.gd").new())
+	add_child(load("res://scripts/cite.gd").new())
+	add_child(load("res://scripts/limites.gd").new())
 	add_child(load("res://scripts/circulation.gd").new())
 	add_child(load("res://scripts/rendu.gd").new())
 
