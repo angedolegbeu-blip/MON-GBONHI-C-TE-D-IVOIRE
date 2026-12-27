@@ -3,6 +3,7 @@ extends Node
 ## Joystick : haut = avancer, bas = freiner puis reculer, gauche/droite = tourner.
 ## VITESSE = accélérer plus fort, SAUT = freiner.
 
+const Icones = preload("res://scripts/icones.gd")
 const VITESSE_MAX := 16.0
 const VITESSE_BOOST := 26.0
 const VITESSE_RECUL := 6.0
@@ -41,17 +42,23 @@ func _ready() -> void:
 
 func _rect_bouton() -> Rect2:
 	var ecran := _bouton.get_viewport_rect().size
-	return Rect2(ecran.x / 2.0 - 130.0, 100.0, 260.0, 80.0)
+	return Rect2(ecran.x / 2.0 - 50.0, 100.0, 100.0, 100.0)
 
 
 func _dessiner() -> void:
-	if _commandes.menu_open or (_voiture == null and _proche == null):
+	if _commandes.menu_open:
+		return
+	if _voiture != null:
+		var ecran := _bouton.get_viewport_rect().size
+		Icones.compteur(_bouton, Vector2(ecran.x / 2.0, ecran.y - 115.0),
+			absf(_vitesse) * 3.6, VITESSE_BOOST * 3.6, _vitesse < -0.3)
+	elif _proche == null:
 		return
 	var r := _rect_bouton()
-	_bouton.draw_rect(r, Color(0.0, 0.55, 0.3, 0.85) if _voiture == null else Color(0.8, 0.2, 0.15, 0.85))
-	var texte := "MONTER" if _voiture == null else "DESCENDRE"
-	_bouton.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, r.get_center().y + 11),
-		texte, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 32, Color.WHITE)
+	Icones.voiture(_bouton, r, _voiture != null)
+	if _commandes.pc: # rappel de la touche du clavier
+		_bouton.draw_string(ThemeDB.fallback_font, Vector2(r.position.x, r.end.y + 26),
+			"E", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, Color.WHITE)
 
 
 func _input(event: InputEvent) -> void:

@@ -142,7 +142,7 @@ func _sprint_center() -> Vector2:
 
 
 func _menu_button() -> Rect2:
-    return Rect2(_screen_size().x - 180, 20, 160, 60)
+    return Rect2(_screen_size().x - 100, 20, 80, 80)
 
 
 func _panel() -> Rect2:
@@ -539,7 +539,7 @@ func _draw() -> void:
         return
     _plaque_or(Rect2(20, 20, 320, 60), "ARGENT : %d FCFA" % money)
 
-    _plaque_or(_menu_button(), "MENU")
+    preload("res://scripts/icones.gd").menu(self, _menu_button())
     if pc:
         return
 
