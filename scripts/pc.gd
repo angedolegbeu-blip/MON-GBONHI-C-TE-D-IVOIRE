@@ -12,6 +12,9 @@ func _ready() -> void:
 		queue_free() # sur téléphone, on garde les commandes tactiles
 		return
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var rythme := DisplayServer.screen_get_refresh_rate()
+	if rythme > 60.0: # sinon la voiture avance par à-coups sur les écrans rapides
+		Engine.physics_ticks_per_second = mini(roundi(rythme), 165)
 	_commandes = get_parent().get_node("Player").controls
 	_commandes.pc = true # masque le joystick et les boutons ronds
 

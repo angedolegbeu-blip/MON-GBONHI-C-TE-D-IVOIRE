@@ -71,6 +71,17 @@ func _ready() -> void:
 	var ville := jeu.get_node_or_null("City")
 	if ville != null:
 		_voitures = ville.get("_cars")
+	var optimiseur := load("res://scripts/optimiseur.gd")
+	for enfant in jeu.get_children():
+		var script: Script = enfant.get_script()
+		if enfant == ville:
+			optimiseur.regrouper(enfant)
+		elif script != null and script.resource_path.ends_with("/cite.gd"):
+			for maison in enfant.get_children(): # les maisons ont un script, mais sont immobiles
+				if maison.get_script() != null:
+					optimiseur.regrouper(maison, true, 260.0)
+			optimiseur.regrouper(enfant)
+	optimiseur.limiter_distance(jeu)
 	_parcourir(jeu)
 	jeu.add_child(load("res://scripts/jour_nuit.gd").new())
 

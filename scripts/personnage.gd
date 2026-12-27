@@ -3,6 +3,7 @@ extends RefCounted
 ## Les pièces marquées "haut" changent de couleur avec l'armoire de la maison.
 
 const LP = preload("res://scripts/lowpoly.gd")
+const Optimiseur = preload("res://scripts/optimiseur.gd")
 
 const PEAU := Color(0.55, 0.31, 0.18)
 const CHEVEUX := Color(0.07, 0.05, 0.045)
@@ -95,6 +96,10 @@ static func construire(modele: Node3D) -> Dictionary:
 		_boule(membre, 0.045, PEAU, Vector3(cote * 0.03, -0.58, -0.11))
 		bras.append(membre)
 
+	# moins d'objets à dessiner : chaque membre devient une poignée de pièces
+	for partie in modele.get_children():
+		if partie.get_child_count() > 0 and not partie is MeshInstance3D:
+			Optimiseur.regrouper(partie, false)
 	return {"jambes": jambes, "bras": bras}
 
 

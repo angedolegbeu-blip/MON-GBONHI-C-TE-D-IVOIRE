@@ -16,7 +16,7 @@ const CONTOUR: Array[Vector2] = [
 ]
 
 # rideaux de brume : [distance derrière le mur, opacité]
-const RIDEAUX := [[2.0, 0.3], [10.0, 0.4], [22.0, 0.5], [40.0, 0.65], [65.0, 0.97]]
+const RIDEAUX := [[3.0, 0.45], [18.0, 0.65], [50.0, 0.98]]
 const HAUTEUR := 55.0
 const BRUME := """
 shader_type spatial;

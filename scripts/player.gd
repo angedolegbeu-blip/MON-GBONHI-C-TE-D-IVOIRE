@@ -1,7 +1,7 @@
 extends CharacterBody3D
-## Personnage provisoire à la troisième personne (modèle low-poly construit en code).
+## Personnage à la troisième personne (modèle construit dans personnage.gd).
 
-const LP = preload("res://scripts/lowpoly.gd")
+const Personnage = preload("res://scripts/personnage.gd")
 
 const SPEED := 5.5
 const JUMP_VELOCITY := 6.5
@@ -64,26 +64,9 @@ func _ready() -> void:
 func _build_model() -> void:
     _model = Node3D.new()
     add_child(_model)
-    var skin := Color(0.42, 0.26, 0.17)
-    var shirt := Color(0.97, 0.5, 0.0)
-    var shorts := Color(0.95, 0.95, 0.92)
-    var hair := Color(0.08, 0.06, 0.05)
-    _model.add_child(LP.box(Vector3(0.6, 0.75, 0.35), shirt, Vector3(0, 1.15, 0)))
-    _model.add_child(LP.sphere(0.22, skin, Vector3(0, 1.78, 0)))
-    _model.add_child(LP.box(Vector3(0.38, 0.1, 0.38), hair, Vector3(0, 1.98, 0)))
-    _model.add_child(LP.box(Vector3(0.08, 0.08, 0.1), skin.darkened(0.2), Vector3(0, 1.76, -0.22)))
-    for x in [-0.16, 0.16]:
-        var leg := Node3D.new()
-        leg.position = Vector3(x, 0.8, 0)
-        leg.add_child(LP.box(Vector3(0.22, 0.8, 0.22), shorts, Vector3(0, -0.4, 0)))
-        _model.add_child(leg)
-        _legs.append(leg)
-    for x in [-0.4, 0.4]:
-        var arm := Node3D.new()
-        arm.position = Vector3(x, 1.5, 0)
-        arm.add_child(LP.box(Vector3(0.16, 0.65, 0.16), skin, Vector3(0, -0.3, 0)))
-        _model.add_child(arm)
-        _arms.append(arm)
+    var membres: Dictionary = Personnage.construire(_model)
+    _legs = membres["jambes"]
+    _arms = membres["bras"]
 
 
 func _pad_id() -> int:
