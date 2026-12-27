@@ -13,6 +13,7 @@ const CONTOUR: Array[Vector2] = [
 	Vector2(310, 310), Vector2(272, 310),
 	Vector2(272, 505), Vector2(128, 505), Vector2(128, 310), # la cité
 	Vector2(-310, 310),
+	Vector2(-310, 290), Vector2(-730, 290), Vector2(-730, -270), Vector2(-310, -270), # marché, plage, industrie, quartier précaire
 ]
 
 # rideaux de brume : [distance derrière le mur, opacité]
