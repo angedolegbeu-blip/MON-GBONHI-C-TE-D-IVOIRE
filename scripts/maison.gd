@@ -443,7 +443,9 @@ func _ouvrir_armoire() -> void:
 
 func _habiller(couleur: Color) -> void:
 	var modele: Node3D = joueur.get("_model")
-	modele.get_child(0).material_override = LP.material(couleur) # le haut
+	for piece in modele.find_children("*", "MeshInstance3D", true, false):
+		if piece.has_meta("haut"):
+			piece.material_override = LP.material(couleur)
 
 
 func _asseoir(x: float) -> void:
