@@ -1,28 +1,37 @@
 extends Node3D
-## Mode histoire, chapitre 1 : l'histoire de Guy.
-## Construit les lieux de l'histoire, affiche les dialogues et suit les missions.
-## La progression est sauvegardée dans user://histoire.cfg.
+## Mode histoire « La Chute et le Trône » : l'histoire de Koffi.
+## Mission 1, « La dernière nuit » : fête, panne de courant, infiltration contre la montre.
+## La progression est sauvegardée dans user://koffi.cfg.
 
 const LP = preload("res://scripts/lowpoly.gd")
 const Vehicule = preload("res://scripts/vehicule.gd")
-const SAUVEGARDE := "user://histoire.cfg"
+const SAUVEGARDE := "user://koffi.cfg"
 
-enum { AUCUNE, BELLE_VIE, SAISIE, BARAQUE, PATRON, LAVAGE, SAWADOGO, LIVRAISON, ARRESTATION, CELLULE, FINI }
+enum { AUCUNE, FETE, EVASION, SUITE }
 
-const VILLA_PORTAIL := Vector3(72, 0, -30)
 const BARAQUE_POS := Vector3(-360, 0, 42)
 const LAVAGE_POS := Vector3(-309, 0, 62)
 const PATRON_POS := Vector3(-316, 0, 50)
-const SAWADOGO_POS := Vector3(-371, 0, 9)
-const DEPOT_POS := Vector3(-470, 0, 107)
 const COMMISSARIAT := Vector3(-309, 0, -62)
 const VOITURES := [Vector3(-309, 0, 55), Vector3(-309, 0, 62), Vector3(-309, 0, 69)]
-const PRIX_LAVAGE := 500
-const PAIE_LIVRAISON := 50000
+
+# mission 1 : le jardin de la villa
+const DEPART := Vector3(70, 0.3, -28)
+const DJ := Vector3(76, 0, -28)
+const CLE := Vector3(86, 0, -45)
+const SORTIE := Vector3(89, 0, -9)
+const DUREE := 90.0
+const PORTEE := 8.5          # portée des lampes des vigiles
+const DEMI_ANGLE := 0.56     # demi-ouverture de leur regard (radians)
+const RONDES := [
+	[Vector3(73, 0, -39), Vector3(87, 0, -39)],
+	[Vector3(86, 0, -31), Vector3(72, 0, -21)],
+	[Vector3(76, 0, -14), Vector3(88, 0, -18)],
+]
+const ABRIS := [Vector3(79, 0, -34), Vector3(84, 0, -25), Vector3(76, 0, -20), Vector3(83, 0, -13), Vector3(81, 0, -43)]
 
 var etape := AUCUNE
 var libre := false            # jeu libre : pas de mission affichée
-var _lavees := [false, false, false]
 var _joueur: CharacterBody3D
 var _commandes: Control
 var _conduite: Node
@@ -33,18 +42,18 @@ var _apres := Callable()      # à faire quand le dialogue est fini
 var _panneau_ouvert := false  # choix histoire / jeu libre
 var _choix: Array = []        # [texte, action]
 var _action := ""             # texte du bouton d'action proposé
-var _lavage_en_cours := -1
-var _lavage_t := 0.0
-var _temps := 0.0
 
 var _saletes: Array = []
-var _mousse := Node3D.new()
-var _colis: MeshInstance3D
-var _saisie := Node3D.new()
-var _police := Node3D.new()
-var _gyros: Array = []
 var _faisceau: MeshInstance3D
 var _repere := Node3D.new()
+var _fete := Node3D.new()
+var _mission := Node3D.new()
+var _vigiles: Array = []      # {noeud, a, b, sens, cone}
+var _cle_prise := false
+var _cle: MeshInstance3D
+var _reste := DUREE
+var _soupcon := 0.0           # 1 = repéré
+var _temps := 0.0
 
 
 func _ready() -> void:
@@ -54,15 +63,8 @@ func _ready() -> void:
 	_commandes = _joueur.controls
 	_decor_baraque()
 	_decor_lavage()
-	_decor_depot()
 	_decor_commissariat()
-	_decor_saisie()
-	_decor_police()
-	_personnage(SAWADOGO_POS, Color(0.95, 0.75, 0.15), Color(0.13, 0.14, 0.18), PI * 0.8, "SAWADOGO")
-	add_child(_mousse)
-
-	_colis = LP.box(Vector3(0.45, 0.35, 0.3), Color(0.62, 0.45, 0.24), Vector3(0, 1.15, 0.32))
-	_joueur.get("_model").add_child(_colis)
+	_decor_mission1()
 
 	var cylindre := CylinderMesh.new()
 	cylindre.top_radius = 0.7
@@ -102,127 +104,73 @@ func _ready() -> void:
 	_actualiser()
 
 
-# ================= histoire =================
+# ================= histoire : mission 1 =================
 func _commencer() -> void:
 	libre = false
-	_lavees = [false, false, false]
-	for i in 3:
-		(_saletes[i] as Node3D).visible = true
-	etape = BELLE_VIE
-	_placer_joueur(Vector3(63.5, 0.3, -29), PI / 2)
+	etape = FETE
+	_preparer_mission()
+	_placer_joueur(DEPART, -PI / 2)
+	_heure(22.0)
 	_sauver()
 	_dire([
-		["", "CHAPITRE 1 — LA CHUTE"],
-		["", "Guy a grandi dans le confort. Une grande villa, des voitures, un nom que tout le monde respecte."],
-		["", "Grâce à son père, il n'a jamais manqué de rien."],
-		["Guy", "Belle journée. Je vais prendre l'air devant la maison."],
+		["", "MISSION 1 — LA DERNIÈRE NUIT"],
+		["", "Cocody. La villa de Koffi est pleine. La musique est forte, les verres sont chers, tout le gbonhi rit."],
+		["Serge", "Au patron ! Sans toi, on n'est rien, Koffi."],
+		["Koffi", "Buvez ! Ce soir, c'est moi qui régale. Je vais saluer le DJ."],
 	])
 
 
-func _appel_deces() -> void:
+func _coupure() -> void:
 	_dire([
-		["Téléphone", "Maman t'appelle…"],
-		["Maman", "Guy… c'est ton père. Il vient de nous quitter."],
-		["Guy", "Quoi ? Non… ce n'est pas possible."],
-		["Maman", "Il y a des hommes devant le portail. Va voir, je t'en prie."],
-	], func(): _passer(SAISIE))
-
-
-func _saisie_des_biens() -> void:
-	_dire([
-		["Homme en costume", "Monsieur Guy ? Nous représentons les actionnaires de votre père."],
-		["Guy", "Quels actionnaires ? Il ne m'en a jamais parlé."],
-		["Homme en costume", "Ils préféraient rester discrets. La villa, les voitures, les comptes : tout est saisi."],
-		["Homme en costume", "Vous avez une heure pour prendre vos affaires."],
-		["", "En quelques jours, la famille se disperse. La mère part au village, la sœur chez une tante."],
-		["", "Guy reste seul à Abidjan. Une connaissance lui prête une baraque au quartier précaire."],
-	], func(): _passer(BARAQUE))
-
-
-func _installation() -> void:
-	_dire([
-		["Guy", "C'est ici, maintenant… Des tôles et une natte."],
-		["", "Les semaines passent. L'argent aussi."],
-		["Guy", "Il faut manger. On dit que le lavage auto, près du marché, cherche du monde."],
-	], func(): _passer(PATRON))
-
-
-func _embauche() -> void:
-	_dire([
-		["Patron du lavage", "Tu veux travailler ? Ici, on ne fait pas le boss."],
-		["Guy", "Je n'ai plus rien. Donnez-moi ma chance."],
-		["Patron du lavage", "Trois voitures. %d francs chacune. Frotte bien !" % PRIX_LAVAGE],
-	], func(): _passer(LAVAGE))
-
-
-func _appel_sawadogo() -> void:
-	_dire([
-		["Téléphone", "Sawadogo t'appelle…"],
-		["Sawadogo", "Guy ! C'est comment ? Il paraît que tu laves les voitures maintenant."],
-		["Guy", "Il faut bien vivre."],
-		["Sawadogo", "J'ai un job pour toi. Beaucoup plus rentable que le lavage."],
-		["Sawadogo", "Viens me voir à l'entrée du quartier précaire."],
-	], func(): _passer(SAWADOGO))
-
-
-func _rencontre_sawadogo() -> void:
-	_dire([
-		["Sawadogo", "Tu vois ce carton ? Ce sont des pièces pour un client."],
-		["Sawadogo", "Tu le déposes au dépôt, dans la zone industrielle. %s pour toi." % _fcfa(PAIE_LIVRAISON)],
-		["Guy", "%s pour une livraison ? C'est tout ?" % _fcfa(PAIE_LIVRAISON)],
-		["Sawadogo", "C'est tout. Tu n'ouvres pas, tu ne poses pas de questions."],
-		["Guy", "D'accord. J'en ai vraiment besoin."],
-	], func(): _passer(LIVRAISON))
-
-
-func _livraison() -> void:
-	_colis.visible = false
-	_police.visible = true
-	_police.process_mode = Node.PROCESS_MODE_INHERIT
-	etape = ARRESTATION
-	_sauver()
-	_actualiser()
-	_dire([
-		["Réceptionnaire", "C'est bon, pose ça là."],
-		["Police", "POLICE ! Personne ne bouge ! Les mains en l'air !"],
-		["Guy", "Attendez ! Je livre juste des pièces !"],
-		["Policier", "(Il ouvre le carton.) Des pièces ? C'est de la cocaïne, jeune homme."],
-		["Guy", "De la cocaïne ?! Je ne savais pas ! Sawadogo… il m'a piégé !"],
-		["Policier", "Tu expliqueras ça au commissariat."],
-	], _en_cellule)
-
-
-func _en_cellule() -> void:
-	etape = CELLULE
-	_police.visible = false
-	_placer_joueur(COMMISSARIAT + Vector3(3, 0.3, 0), -PI / 2)
-	_sauver()
-	_actualiser()
-	_dire([
-		["", "La porte de la cellule se referme."],
-		["Guy", "Papa… regarde où j'en suis."],
-		["", "FIN DU CHAPITRE 1 — À suivre…"],
+		["", "La musique s'arrête net. Toutes les lumières s'éteignent."],
+		["Téléphone", "Numéro masqué : « Tes comptes sont vides. Ne fais confiance à personne. La clé USB. Maintenant. »"],
+		["Koffi", "C'est quoi ça ?… Et ces hommes avec des lampes, ce ne sont pas mes vigiles."],
+		["", "Récupère la clé USB au fond du jardin, puis sors par le portail de service. Reste hors des faisceaux. Tu as %d secondes." % int(DUREE)],
 	], func():
-		etape = FINI
-		_placer_joueur(BARAQUE_POS + Vector3(-7, 0.3, 0), PI / 2)
-		_sauver()
+		_passer(EVASION))
+
+
+func _preparer_mission() -> void:
+	_cle_prise = false
+	_reste = DUREE
+	_soupcon = 0.0
+	for v in _vigiles:
+		(v.noeud as Node3D).position = v.a
+		v.sens = 1.0
+
+
+func _echec(raison: String) -> void:
+	_dire([["", raison], ["", "Reprends ton souffle. On recommence l'évasion."]], func():
+		_preparer_mission()
+		_placer_joueur(DJ + Vector3(-3, 0.3, 0), -PI / 2)
 		_actualiser())
+
+
+func _victoire() -> void:
+	etape = SUITE
+	_commandes.add_money(500)
+	_actualiser()
+	_dire([
+		["", "Par la fenêtre du salon, une dernière image : Serge, assis dans TON fauteuil, qui lève son verre."],
+		["Koffi", "Serge… Toi ?"],
+		["", "Au matin, les portes se ferment. Les téléphones ne répondent plus. Il reste 500 F dans ta poche."],
+		["Koffi", "Hier, ils m'appelaient patron. Aujourd'hui, ils ne connaissent plus mon nom."],
+		["", "Djorobiter. Une maison sans toit."],
+		["Téléphone", "Numéro masqué : « Regarde qui sourit sur la photo. »"],
+		["", "MISSION RÉUSSIE  +500 F — À suivre : « Les portes fermées »"],
+	], func():
+		_heure(7.0)
+		_placer_joueur(BARAQUE_POS + Vector3(-7, 0.3, 0), PI / 2)
+		_sauver())
+	_sauver()
 
 
 func _reprendre() -> void:
 	match etape:
-		BELLE_VIE:
-			_placer_joueur(Vector3(63.5, 0.3, -29), PI / 2)
-		SAISIE:
-			_placer_joueur(Vector3(70, 0.3, -24), PI / 2)
-		BARAQUE, PATRON, SAWADOGO, FINI:
+		FETE, EVASION:
+			_commencer.call_deferred()
+		SUITE:
 			_placer_joueur(BARAQUE_POS + Vector3(-7, 0.3, 0), PI / 2)
-		LAVAGE:
-			_placer_joueur(PATRON_POS + Vector3(0, 0.3, -3), PI)
-		LIVRAISON:
-			_placer_joueur(SAWADOGO_POS + Vector3(-3, 0.3, 0), PI / 2)
-		ARRESTATION, CELLULE:
-			_en_cellule.call_deferred()
 
 
 func _passer(nouvelle: int) -> void:
@@ -231,16 +179,25 @@ func _passer(nouvelle: int) -> void:
 	_actualiser()
 
 
-# Met le décor, le repère et le colis en accord avec l'étape.
+func _heure(h: float) -> void:
+	for n in get_parent().find_children("*", "Node", false, false):
+		if n.get_script() != null and n.get_script().resource_path.ends_with("/jour_nuit.gd"):
+			n.set("heure", h)
+			n.call("_appliquer")
+
+
+# Met le décor et le repère en accord avec l'étape.
 func _actualiser() -> void:
-	var active := not libre
-	_colis.visible = active and etape == LIVRAISON
-	var apres_saisie := active and etape >= SAISIE
-	_saisie.visible = apres_saisie
-	_saisie.process_mode = Node.PROCESS_MODE_INHERIT if apres_saisie else Node.PROCESS_MODE_DISABLED
-	if etape != ARRESTATION:
-		_police.visible = false
-		_police.process_mode = Node.PROCESS_MODE_DISABLED
+	var fete := not libre and etape == FETE
+	var evasion := not libre and etape == EVASION
+	_fete.visible = fete
+	_mission.visible = evasion
+	_cle.visible = evasion and not _cle_prise
+	# hors mission, abris et vigiles ne gênent personne
+	for forme in _mission.find_children("*", "CollisionShape3D", true, false):
+		forme.set_deferred("disabled", not evasion)
+	for forme in _fete.find_children("*", "CollisionShape3D", true, false):
+		forme.set_deferred("disabled", not fete)
 	var cible: Variant = _cible()
 	_faisceau.visible = cible != null
 	if cible != null:
@@ -255,27 +212,17 @@ func _cible() -> Variant:
 	if libre:
 		return null
 	match etape:
-		SAISIE: return VILLA_PORTAIL
-		BARAQUE: return BARAQUE_POS + Vector3(-5, 0, 0)
-		PATRON: return PATRON_POS
-		LAVAGE:
-			for i in 3:
-				if not _lavees[i]:
-					return VOITURES[i] + Vector3(-4, 0, 0)
-		SAWADOGO: return SAWADOGO_POS
-		LIVRAISON: return DEPOT_POS
+		FETE: return DJ
+		EVASION: return SORTIE if _cle_prise else CLE
+		SUITE: return BARAQUE_POS + Vector3(-5, 0, 0)
 	return null
 
 
 func _objectif() -> String:
 	match etape:
-		BELLE_VIE: return "Sors devant la villa"
-		SAISIE: return "Va parler aux hommes devant le portail"
-		BARAQUE: return "Rejoins ta baraque au quartier précaire"
-		PATRON: return "Va voir le patron du lavage auto"
-		LAVAGE: return "Lave les voitures (%d / 3)" % _lavees.count(true)
-		SAWADOGO: return "Va retrouver Sawadogo"
-		LIVRAISON: return "Livre le carton au dépôt (zone industrielle)"
+		FETE: return "Va saluer le DJ"
+		EVASION: return "Sors par le portail de service" if _cle_prise else "Récupère la clé USB"
+		SUITE: return "Mission 2 bientôt : explore Djorobiter"
 	return ""
 
 
@@ -292,8 +239,6 @@ func _process(delta: float) -> void:
 	if _joueur == null:
 		return
 	_temps += delta
-	for i in _gyros.size():
-		(_gyros[i] as Node3D).visible = fmod(_temps * 3.0 + i, 2.0) < 1.0
 	_action = ""
 	if not libre and _lignes.is_empty() and not _panneau_ouvert and not _commandes.menu_open:
 		_suivre(delta)
@@ -307,69 +252,71 @@ func _pres(point: Vector3, rayon := 3.0) -> bool:
 
 func _suivre(delta: float) -> void:
 	match etape:
-		BELLE_VIE:
-			if _joueur.global_position.x > 67.5:
-				_appel_deces()
-		SAISIE:
-			if _pres(VILLA_PORTAIL, 4.0):
-				_action = "PARLER"
-		BARAQUE:
-			if _pres(BARAQUE_POS + Vector3(-5, 0, 0)):
-				_action = "ENTRER"
-		PATRON:
-			if _pres(PATRON_POS):
-				_action = "PARLER"
-		LAVAGE:
-			if _lavage_en_cours >= 0:
-				_laver(delta)
-				return
-			for i in 3:
-				if not _lavees[i] and _pres(VOITURES[i], 4.2):
-					_action = "LAVER"
-		SAWADOGO:
-			if _pres(SAWADOGO_POS):
-				_action = "PARLER"
-		LIVRAISON:
-			if _pres(DEPOT_POS):
-				_action = "LIVRER"
+		FETE:
+			if _pres(DJ, 3.5):
+				_coupure()
+		EVASION:
+			_evasion(delta)
+
+
+func _evasion(delta: float) -> void:
+	_reste -= delta
+	if _reste <= 0.0:
+		_echec("Trop tard : les hommes de Serge ont bouclé le jardin.")
+		return
+	var vu := false
+	for v in _vigiles:
+		_patrouiller(v, delta)
+		if _voit(v):
+			vu = true
+	# la jauge monte en une seconde environ, et redescend quand on se cache
+	_soupcon = clampf(_soupcon + (delta * 1.1 if vu else -delta * 0.6), 0.0, 1.0)
+	if _soupcon >= 1.0:
+		_echec("Une lampe en plein visage : « Le voilà ! »")
+		return
+	if not _cle_prise and _pres(CLE, 1.8):
+		_action = "PRENDRE LA CLÉ"
+	elif _cle_prise and _pres(SORTIE, 2.5):
+		_victoire()
+
+
+func _patrouiller(v: Dictionary, delta: float) -> void:
+	var n: Node3D = v.noeud
+	var but: Vector3 = v.b if v.sens > 0.0 else v.a
+	var ecart := but - n.position
+	# après la clé, les vigiles accélèrent
+	var pas := (3.0 if _cle_prise else 2.0) * delta
+	if ecart.length() <= pas:
+		v.sens = -v.sens
+		return
+	n.position += ecart.normalized() * pas
+	n.rotation.y = lerp_angle(n.rotation.y, atan2(-ecart.x, -ecart.z), minf(delta * 4.0, 1.0))
+
+
+func _voit(v: Dictionary) -> bool:
+	var n: Node3D = v.noeud
+	var ecart := _joueur.global_position - n.global_position
+	ecart.y = 0.0
+	if ecart.length() < 1.3:
+		return true
+	if ecart.length() > PORTEE or (-n.global_basis.z).angle_to(ecart) > DEMI_ANGLE:
+		return false
+	# un abri entre le vigile et Koffi le cache
+	var rayon := PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 1.3,
+			_joueur.global_position + Vector3.UP * 0.9)
+	var exclus: Array[RID] = [_joueur.get_rid()]
+	for c in n.find_children("*", "StaticBody3D", true, false):
+		exclus.append(c.get_rid())
+	rayon.exclude = exclus
+	return get_world_3d().direct_space_state.intersect_ray(rayon).is_empty()
 
 
 func _agir() -> void:
-	match etape:
-		SAISIE: _saisie_des_biens()
-		BARAQUE: _installation()
-		PATRON: _embauche()
-		LAVAGE:
-			for i in 3:
-				if not _lavees[i] and _pres(VOITURES[i], 4.2):
-					_lavage_en_cours = i
-					_lavage_t = 0.0
-					_figer(true)
-		SAWADOGO: _rencontre_sawadogo()
-		LIVRAISON:
-			_livraison()
-
-
-func _laver(delta: float) -> void:
-	_lavage_t += delta
-	var centre: Vector3 = VOITURES[_lavage_en_cours]
-	if _mousse.get_child_count() < 40:
-		var bulle := LP.sphere(randf_range(0.1, 0.28), Color(0.92, 0.97, 1.0),
-			centre + Vector3(randf_range(-2.3, 2.3), randf_range(0.4, 1.7), randf_range(-1.1, 1.1)), 6)
-		_mousse.add_child(bulle)
-	if _lavage_t < 4.0:
-		return
-	for b in _mousse.get_children():
-		b.queue_free()
-	(_saletes[_lavage_en_cours] as Node3D).visible = false
-	_lavees[_lavage_en_cours] = true
-	_lavage_en_cours = -1
-	_figer(false)
-	_commandes.add_money(PRIX_LAVAGE)
-	_sauver()
-	_actualiser()
-	if not false in _lavees:
-		_dire([["Patron du lavage", "Propre ! Tiens ton argent. Reviens demain."]], _appel_sawadogo)
+	if etape == EVASION and not _cle_prise:
+		_cle_prise = true
+		_soupcon = 0.0
+		_actualiser()
+		_dire([["Téléphone", "Numéro masqué : « Bien. Maintenant cours. Ils savent que tu l'as. »"]])
 
 
 func _figer(oui: bool) -> void:
@@ -414,9 +361,9 @@ func _ouvrir_panneau() -> void:
 	_panneau_ouvert = true
 	_commandes.dialogue = true
 	_choix = []
-	if etape != AUCUNE and etape != FINI and not libre:
+	if etape != AUCUNE and etape != SUITE and not libre:
 		_choix.append(["Continuer l'histoire", _fermer_panneau])
-	_choix.append(["Mode histoire : commencer" if etape == AUCUNE else "Recommencer le chapitre 1", func():
+	_choix.append(["Mode histoire : commencer" if etape == AUCUNE else "Recommencer la mission 1", func():
 		_fermer_panneau()
 		_commencer()
 		_actualiser()])
@@ -498,7 +445,7 @@ func _dessiner() -> void:
 	if _panneau_ouvert:
 		_ui.draw_rect(Rect2(Vector2.ZERO, e), Color(0, 0, 0, 0.65))
 		_ecrire(Rect2(0, e.y / 2.0 - 220, e.x, 60), "MON GBONHI", 56, or_)
-		_ecrire(Rect2(0, e.y / 2.0 - 155, e.x, 40), "L'histoire de Guy", 30)
+		_ecrire(Rect2(0, e.y / 2.0 - 155, e.x, 40), "La Chute et le Trône", 30)
 		for i in _choix.size():
 			_cadre(_rect_choix(i), fond, or_)
 			_ecrire(_rect_choix(i), _choix[i][0], 30)
@@ -531,14 +478,13 @@ func _dessiner() -> void:
 	if _action != "":
 		_cadre(_rect_action(), Color(0.02, 0.45, 0.28, 0.95), Color.WHITE)
 		_ecrire(_rect_action(), _action + ("  (E)" if _commandes.pc else ""), 32)
-	if _lavage_en_cours >= 0:
-		var r := Rect2(e.x / 2.0 - 200, e.y - 280, 400, 34)
+	if etape == EVASION:
+		_ecrire(Rect2(0, 165, e.x, 44), "%d s" % ceili(_reste), 40, Color(1.0, 0.35, 0.3) if _reste < 20.0 else Color.WHITE)
+		var r := Rect2(e.x / 2.0 - 150, 218, 300, 22)
 		_cadre(r, fond, Color.WHITE)
-		_ui.draw_rect(Rect2(r.position + Vector2(6, 6), Vector2((r.size.x - 12) * minf(_lavage_t / 4.0, 1.0), 22)), Color(0.2, 0.7, 1.0))
-
-
-func _fcfa(n: int) -> String:
-	return "%d 000 FCFA" % (n / 1000)
+		_ui.draw_rect(Rect2(r.position + Vector2(5, 5), Vector2((r.size.x - 10) * _soupcon, 12)), Color(1.0, 0.25, 0.15))
+		if _soupcon > 0.0:
+			_ecrire(Rect2(0, 244, e.x, 30), "ON T'A VU !", 24, Color(1.0, 0.35, 0.3))
 
 
 # ================= sauvegarde =================
@@ -546,7 +492,6 @@ func _sauver() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("histoire", "etape", etape)
 	cfg.set_value("histoire", "libre", libre)
-	cfg.set_value("histoire", "lavees", _lavees)
 	cfg.save(SAUVEGARDE)
 
 
@@ -556,9 +501,6 @@ func _charger() -> void:
 		return
 	etape = cfg.get_value("histoire", "etape", AUCUNE)
 	libre = cfg.get_value("histoire", "libre", false)
-	_lavees = cfg.get_value("histoire", "lavees", [false, false, false])
-	for i in 3:
-		(_saletes[i] as Node3D).visible = not _lavees[i]
 
 
 # ================= décors =================
@@ -620,12 +562,11 @@ func _decor_baraque() -> void:
 	add_child(d)
 	var tole := Color(0.5, 0.5, 0.52)
 	_bloc(d, Vector3(7, 3, 8), tole, Vector3(0, 1.5, 0), true)
-	_bloc(d, Vector3(8, 0.2, 9), Color(0.55, 0.3, 0.18), Vector3(0, 3.15, 0))
 	_bloc(d, Vector3(0.15, 2.2, 1.4), Color(0.1, 0.35, 0.75), Vector3(-3.55, 1.1, 0))
 	_bloc(d, Vector3(0.12, 0.9, 1.2), Color(0.25, 0.3, 0.35), Vector3(-3.55, 1.7, 2.4))
 	_bloc(d, Vector3(1.4, 0.06, 2.0), Color(0.8, 0.2, 0.15), Vector3(-4.8, 0.14, 0)) # natte
 	_bloc(d, Vector3(0.9, 1.1, 0.9), Color(0.2, 0.4, 0.55), Vector3(-4.3, 0.55, -3.2), true)
-	_ecriteau(d, "CHEZ GUY", Vector3(-3.66, 2.6, 0), -PI / 2, 56)
+	_ecriteau(d, "CHEZ KOFFI", Vector3(-3.66, 2.6, 0), -PI / 2, 56)
 
 
 func _decor_lavage() -> void:
@@ -660,19 +601,6 @@ func _decor_lavage() -> void:
 	_personnage(PATRON_POS, bleu, Color(0.13, 0.14, 0.18), PI, "PATRON")
 
 
-func _decor_depot() -> void:
-	var d := Node3D.new()
-	d.position = DEPOT_POS + Vector3(0, 0, -8)
-	add_child(d)
-	_bloc(d, Vector3(10, 4.5, 6), Color(0.45, 0.4, 0.34), Vector3(0, 2.25, 0), true)
-	_bloc(d, Vector3(10.6, 0.3, 6.6), Color(0.3, 0.3, 0.32), Vector3(0, 4.65, 0))
-	_bloc(d, Vector3(3, 3, 0.15), Color(0.2, 0.2, 0.22), Vector3(0, 1.5, 3.05))
-	_ecriteau(d, "DÉPÔT", Vector3(0, 3.8, 3.1), 0.0, 90)
-	for i in 4:
-		_bloc(d, Vector3(1.1, 1.1, 1.1), Color(0.62, 0.45, 0.24), Vector3(3.2 + (i % 2) * 1.2, 0.55 + (i / 2) * 1.1, 4.0), true)
-	_personnage(DEPOT_POS + Vector3(1.6, 0, -2), Color(0.1, 0.1, 0.1), Color(0.13, 0.14, 0.18), 0.0)
-
-
 func _decor_commissariat() -> void:
 	var d := Node3D.new()
 	d.position = COMMISSARIAT
@@ -701,33 +629,48 @@ func _decor_commissariat() -> void:
 	_personnage(Vector3(-2, 0, 4), Color(0.25, 0.32, 0.55), Color(0.1, 0.12, 0.25), -PI / 2, "", d)
 
 
-# Ruban, camion et hommes en costume devant la villa.
-func _decor_saisie() -> void:
-	add_child(_saisie)
-	var noir := Color(0.08, 0.08, 0.1)
-	for i in 3:
-		_personnage(VILLA_PORTAIL + Vector3(1.6, 0, -2.4 + i * 2.4), noir, noir, -PI / 2, "ACTIONNAIRES" if i == 1 else "", _saisie)
-	for i in 20:
-		_bloc(_saisie, Vector3(0.08, 0.22, 0.9), Color(0.95, 0.75, 0.1) if i % 2 == 0 else noir, Vector3(68.5, 1.0, -46 + i * 0.95))
-	_bloc(_saisie, Vector3(0.15, 1.1, 2.6), Color(0.85, 0.1, 0.08), Vector3(68.6, 1.9, -40))
-	_ecriteau(_saisie, "BIENS SAISIS", Vector3(68.72, 1.9, -40), PI / 2, 52)
-	var camion: Node3D = Vehicule.creer("camion_futur")
-	camion.position = Vector3(77, 0, -45)
-	_saisie.add_child(camion)
+# Fête, abris, vigiles et clé USB de la mission 1.
+func _decor_mission1() -> void:
+	add_child(_fete)
+	add_child(_mission)
+	_personnage(DJ + Vector3(1.4, 0, 0), Color(0.55, 0.2, 0.6), Color(0.1, 0.1, 0.12), PI / 2, "DJ", _fete)
+	_bloc(_fete, Vector3(0.8, 1.0, 2.2), Color(0.08, 0.08, 0.1), DJ + Vector3(0.4, 0.5, 0), true)
+	var habits := [Color(0.95, 0.5, 0.05), Color(0.1, 0.55, 0.3), Color(0.85, 0.15, 0.1), Color(0.94, 0.94, 0.9)]
+	for i in 9:
+		var angle := i * TAU / 9.0
+		_personnage(Vector3(79, 0, -28) + Vector3(cos(angle) * 6.0, 0, sin(angle) * 9.0), habits[i % 4],
+				Color(0.13, 0.14, 0.18), -angle, "SERGE" if i == 4 else "", _fete)
 
+	for p in ABRIS: # caisses de boissons et buffets : on se cache derrière
+		_bloc(_mission, Vector3(2.4, 1.7, 1.2), Color(0.35, 0.22, 0.12), p + Vector3(0, 0.85, 0), true)
 
-func _decor_police() -> void:
-	add_child(_police)
-	for c in [-1.0, 1.0]:
-		var voiture: Node3D = Vehicule.creer("police", null, false)
-		voiture.position = DEPOT_POS + Vector3(c * 6.5, 0.1, 4)
-		voiture.rotation.y = c * 0.7
-		_police.add_child(voiture)
-		var feu := OmniLight3D.new()
-		feu.light_color = Color(1, 0.1, 0.1) if c < 0 else Color(0.15, 0.3, 1.0)
-		feu.light_energy = 3.0
-		feu.omni_range = 12.0
-		feu.position = voiture.position + Vector3(0, 2.4, 0)
-		_police.add_child(feu)
-		_gyros.append(feu)
-		_personnage(DEPOT_POS + Vector3(c * 2.6, 0, 1.8), Color(0.25, 0.32, 0.55), Color(0.1, 0.12, 0.25), PI + c * 0.6, "POLICE", _police)
+	var secteur := SurfaceTool.new()
+	secteur.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 8:
+		var a := lerpf(-DEMI_ANGLE, DEMI_ANGLE, i / 8.0)
+		var b := lerpf(-DEMI_ANGLE, DEMI_ANGLE, (i + 1) / 8.0)
+		secteur.add_vertex(Vector3.ZERO)
+		secteur.add_vertex(Vector3(sin(a), 0, -cos(a)) * PORTEE)
+		secteur.add_vertex(Vector3(sin(b), 0, -cos(b)) * PORTEE)
+	var forme := secteur.commit()
+	var lumiere := StandardMaterial3D.new()
+	lumiere.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lumiere.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lumiere.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lumiere.albedo_color = Color(1.0, 0.92, 0.4, 0.28)
+	for ronde in RONDES:
+		var noir := Color(0.07, 0.07, 0.09)
+		var vigile := _personnage(ronde[0], noir, noir, 0.0, "VIGILE", _mission)
+		var cone := MeshInstance3D.new()
+		cone.mesh = forme
+		cone.material_override = lumiere
+		cone.position.y = 0.2
+		vigile.add_child(cone)
+		_vigiles.append({"noeud": vigile, "a": ronde[0], "b": ronde[1], "sens": 1.0})
+
+	_cle = LP.box(Vector3(0.35, 0.12, 0.18), Color(1.0, 0.8, 0.15), CLE + Vector3(0, 0.9, 0))
+	add_child(_cle)
+	_bloc(_mission, Vector3(0.9, 0.8, 0.9), Color(0.2, 0.2, 0.24), CLE + Vector3(0, 0.4, 0), true)
+	_ecriteau(_mission, "PORTAIL DE SERVICE", SORTIE + Vector3(0, 2.6, 0.6), PI, 56)
+	for c in [-1.6, 1.6]:
+		_bloc(_mission, Vector3(0.3, 3.0, 0.3), Color(0.8, 0.65, 0.2), SORTIE + Vector3(c, 1.5, 0.5), true)
