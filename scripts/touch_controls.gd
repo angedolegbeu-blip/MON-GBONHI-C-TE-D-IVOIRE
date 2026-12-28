@@ -26,6 +26,7 @@ var pc := false        # vrai sur ordinateur (voir pc.gd)
 var money := 0
 var volume := 1.0
 var menu_open := false
+var dialogue := false  # un dialogue ou un choix de l'histoire est affiché
 var total_money := 0   # somme cumulée de tout l'argent gagné
 var friends := 0       # augmentera avec add_friend()
 var brightness := 1.0

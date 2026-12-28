@@ -39,10 +39,13 @@ func _ready() -> void:
 	add_child(load("res://scripts/maison.gd").new())
 	add_child(load("res://scripts/cite.gd").new())
 	add_child(load("res://scripts/zones.gd").new())
+	add_child(load("res://scripts/pnj.gd").new())
 	add_child(load("res://scripts/limites.gd").new())
 	add_child(load("res://scripts/circulation.gd").new())
 	add_child(load("res://scripts/rendu.gd").new())
 	add_child(load("res://scripts/pc.gd").new())
+	add_child(load("res://scripts/histoire.gd").new()) # après les commandes : il reçoit les touchers avant elles
+	add_child(load("res://scripts/carte.gd").new()) # en dernier : la grande carte passe devant tout
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()

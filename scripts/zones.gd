@@ -11,7 +11,6 @@ const BETON := Color(0.55, 0.55, 0.53)
 const SABLE := Color(0.93, 0.8, 0.52)
 const MER := Color(0.05, 0.45, 0.65)
 const BOIS := Color(0.45, 0.3, 0.15)
-const PEAU := Color(0.36, 0.22, 0.14)
 const BLANC := Color(0.94, 0.94, 0.9)
 const VIVES := [Color(0.95, 0.5, 0.05), Color(0.1, 0.55, 0.3), Color(0.15, 0.4, 0.8), Color(0.85, 0.15, 0.1), Color(0.95, 0.75, 0.15)]
 const TOLES := [Color(0.55, 0.3, 0.18), Color(0.5, 0.5, 0.52), Color(0.4, 0.22, 0.14), Color(0.62, 0.45, 0.3), Color(0.3, 0.42, 0.5)]
@@ -63,8 +62,6 @@ func _marche() -> void:
 		_toit(Vector3(46, 4, 24), VIVES[2] if x < -400.0 else VIVES[1], Vector3(x, 8, -247))
 		for k in 8:
 			_etal(Vector3(x - 17.5 + k * 5.0, 0, -247), VIVES[k % VIVES.size()], false)
-	for i in 130:
-		_personne(Vector3(_rng.randf_range(-566, -330), 0, _rng.randf_range(-215, -25)))
 	_panneau(Vector3(-318, 0, -120), "LE GRAND MARCHÉ", PI / 2)
 	_repere("Grand marché", Vector3(-440, 0, -100), VIVES[0])
 
@@ -98,7 +95,6 @@ func _plage() -> void:
 		_toit(Vector3(4, 0.7, 4), VIVES[_rng.randi() % VIVES.size()], p + Vector3(0, 2.8, 0))
 		for c in [-1.8, 1.8]:
 			_boite(Vector3(2.4, 0.3, 0.9), BLANC, p + Vector3(-0.4, 0.45, c))
-		_personne(p + Vector3(_rng.randf_range(-12, 8), 0, _rng.randf_range(-8, 8)))
 	for z in [-180, -60, 60, 200]: # maquis au bord de l'eau
 		var p := Vector3(-606, 0, z + 20)
 		_boite(Vector3(7, 3, 9), Color(0.75, 0.55, 0.3), p + Vector3(0, 1.5, 0), true)
@@ -159,12 +155,11 @@ func _precaire() -> void:
 	while z < 268.0:
 		var x := -428.0
 		while x < -326.0:
-			if absf(z - 120.0) > 11.0 and absf(x + 376.0) > 4.0 and _rng.randf() > 0.08:
+			var chez_guy := x > -374.0 and x < -350.0 and z > 30.0 and z < 55.0
+			if not chez_guy and absf(z - 120.0) > 11.0 and absf(x + 376.0) > 4.0 and _rng.randf() > 0.08:
 				_baraque(Vector3(x + _rng.randf_range(-1, 1), 0, z + _rng.randf_range(-1, 1)))
 			x += 8.5
 		z += 9.5
-	for i in 45:
-		_personne(Vector3(-376 + _rng.randf_range(-3, 3), 0, _rng.randf_range(18, 268)))
 	for i in 60: # barriques et pneus
 		var p := Vector3(_rng.randf_range(-430, -322), 0.55, _rng.randf_range(18, 268))
 		if absf(p.x + 376.0) > 4.0:
@@ -186,12 +181,6 @@ func _baraque(p: Vector3) -> void:
 
 
 # ---------- outils ----------
-func _personne(p: Vector3) -> void:
-	_boite(Vector3(0.35, 0.8, 0.25), GOUDRON.lightened(0.1), p + Vector3(0, 0.4, 0))
-	_boite(Vector3(0.6, 0.75, 0.35), VIVES[_rng.randi() % VIVES.size()], p + Vector3(0, 1.17, 0))
-	_boule(Vector3.ONE * 0.38, PEAU, p + Vector3(0, 1.73, 0))
-
-
 func _repere(nom: String, pos: Vector3, couleur: Color) -> void:
 	var n := Node3D.new() # visible dans la boussole
 	n.position = pos

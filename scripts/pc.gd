@@ -31,7 +31,7 @@ func _ready() -> void:
 
 
 func _capturee() -> bool:
-	return not _souris_libre and not _commandes.menu_open
+	return not _souris_libre and not _commandes.menu_open and not _commandes.dialogue
 
 
 func _process(_delta: float) -> void:
