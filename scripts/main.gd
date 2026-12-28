@@ -46,7 +46,7 @@ func _ready() -> void:
 	add_child(load("res://scripts/pc.gd").new())
 	add_child(load("res://scripts/histoire.gd").new()) # après les commandes : il reçoit les touchers avant elles
 	add_child(load("res://scripts/carte.gd").new()) # en dernier : la grande carte passe devant tout
-
+	player.add_child(load("res://scripts/perso_anime.gd").new())
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
