@@ -1,7 +1,7 @@
 extends Node3D
 # Maison du personnage : apparition, murs solides, fauteuils, frigo, télé, armoire.
 
-var position_maison := Vector3(60, 0, 60)  # à changer selon votre carte
+var position_maison := Vector3(61.5, 0, -30) # à côté du jardin de la fête (mission 1)
 var hauteur_assise := 0.3                  # à ajuster si le personnage flotte ou s'enfonce
 
 var joueur: CharacterBody3D
@@ -19,18 +19,16 @@ var grain: NoiseTexture2D
 
 func _ready() -> void:
 	position = position_maison
+	rotation.y = PI / 2.0 # la porte donne sur le jardin
 	_construire()
 	_creer_menu()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	for c in get_tree().current_scene.find_children("*", "CharacterBody3D", true, false):
-		var s = c.get_script()
-		if s and s.resource_path.ends_with("player.gd"):
-			joueur = c
+	# tout de suite, sans attendre : le mode histoire (chargé après) peut replacer le joueur
+	joueur = get_parent().get_node_or_null("Player")
 	if joueur == null:
 		push_warning("Maison : joueur (player.gd) introuvable")
 		return
 	joueur.global_position = to_global(Vector3(0, 1, 1))
+	joueur.set("_yaw", PI / 2.0)
 	habit = _bloc(Vector3(0.65, 0.65, 0.45), Vector3(0, 1.1, 0), Color.ORANGE, false, joueur)
 	habit.visible = false
 
