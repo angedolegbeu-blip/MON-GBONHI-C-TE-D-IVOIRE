@@ -511,8 +511,18 @@ func _mat(c: Color, lumiere := false) -> StandardMaterial3D:
 	if not _materiaux.has(cle):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
-		m.roughness = 0.35
-		m.metallic = 0.15
+		if c == VITRE: # vitre qui reflète le ciel
+			m.roughness = 0.05
+			m.metallic = 0.7
+		elif c == CHROME or c == OR:
+			m.roughness = 0.2
+			m.metallic = 0.9
+		elif c == NOIR:
+			m.roughness = 0.8
+		else: # peinture vernie
+			m.roughness = 0.3
+			m.metallic = 0.25
+			m.clearcoat_enabled = true
 		if lumiere:
 			m.emission_enabled = true
 			m.emission = c
@@ -551,16 +561,33 @@ func _face(pts: Array, centre: Vector3, m: Material) -> void:
 func _coupe(s: Array) -> Array:
 	return [Vector3(-s[3], s[1], s[0]), Vector3(s[3], s[1], s[0]), Vector3(s[4], s[2], s[0]), Vector3(-s[4], s[2], s[0])]
 
+# Coupe aux angles arrondis (16 points).
+func _profil(s: Array) -> Array:
+	var h: float = s[2] - s[1]
+	var r: float = minf(0.18, minf(h * 0.42, minf(s[3], s[4]) * 0.3))
+	r = maxf(r, 0.005)
+	var pts := []
+	var coins := [[s[3] - r, s[1] + r, -PI / 2.0], [s[4] - r, s[2] - r, 0.0],
+		[-(s[4] - r), s[2] - r, PI / 2.0], [-(s[3] - r), s[1] + r, PI]]
+	for c in coins:
+		for i in 4:
+			var a: float = c[2] + i * PI / 6.0
+			pts.append(Vector3(c[0] + cos(a) * r, c[1] + sin(a) * r, s[0]))
+	return pts
+
 func _coque(coupes: Array, c: Color) -> void:
 	var m := _mat(c)
 	for i in coupes.size() - 1:
-		var a := _coupe(coupes[i])
-		var b := _coupe(coupes[i + 1])
+		var a := _profil(coupes[i])
+		var b := _profil(coupes[i + 1])
+		var n := a.size()
 		var centre := Vector3.ZERO
 		for p in a + b:
-			centre += p / 8.0
-		for k in 4:
-			_face([a[k], a[(k+1)%4], b[(k+1)%4], b[k]], centre, m)
+			centre += p / (n * 2.0)
+		_outil(m).set_smooth_group(0) # flancs lissés
+		for k in n:
+			_face([a[k], a[(k+1)%n], b[(k+1)%n], b[k]], centre, m)
+		_outil(m).set_smooth_group(-1)
 		if i == 0:
 			_face(a, centre, m)
 		if i == coupes.size() - 2:
@@ -578,11 +605,15 @@ func _habitacle(coupes: Array, peinture: Color, toit = null) -> void:
 		var a := _coupe(coupes[i])
 		var b := _coupe(coupes[i + 1])
 		for k in [2, 3]:
-			_barre(a[k], b[k], couleur_toit)
+			var dedans := Vector3(-signf(a[k].x) * .045, -.04, 0)
+			_barre(a[k] + dedans, b[k] + dedans, couleur_toit)
 	for i in range(1, coupes.size() - 1):
 		var a := _coupe(coupes[i])
-		_barre(a[1], a[2], peinture)
-		_barre(a[0], a[3], peinture)
+		var bas := Vector3(-.04, .03, 0)
+		var hautp := Vector3(-.045, -.04, 0)
+		var mir := Vector3(-1, 1, 1)
+		_barre(a[1] + bas, a[2] + hautp, peinture)
+		_barre(a[0] + bas * mir, a[3] + hautp * mir, peinture)
 
 func _barre(a: Vector3, b: Vector3, c: Color) -> void:
 	var d := b - a
@@ -646,15 +677,15 @@ func _roue_mesh(r: float, larg: float, jante: Color, rayons: int) -> Node3D:
 	for part in [[r, larg, pneu], [r*.68, larg+.02, mj], [r*.54, larg+.03, pneu]]:
 		var g := []
 		var d := []
-		for i in 16:
-			var a: float = i * TAU / 16
+		for i in 24:
+			var a: float = i * TAU / 24
 			var v: Vector3 = Vector3(0, sin(a), cos(a)) * part[0]
 			g.append(v - Vector3(part[1]/2, 0, 0))
 			d.append(v + Vector3(part[1]/2, 0, 0))
 		_face(g, Vector3.ZERO, part[2])
 		_face(d, Vector3.ZERO, part[2])
-		for i in 16:
-			var j := (i+1) % 16
+		for i in 24:
+			var j := (i+1) % 24
 			_face([g[i], g[j], d[j], d[i]], Vector3.ZERO, part[2])
 	for i in rayons:
 		_pave(Transform3D(Basis(Vector3.RIGHT, i*TAU/rayons), Vector3.ZERO), Vector3(larg+.05, r*1.22, r*.09), mj)

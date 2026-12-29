@@ -116,6 +116,53 @@ func _joint(parent: Node3D, pos: Vector3, size: Vector3, color: Color) -> Node3D
     return joint
 
 
+# Tissu pagne dessiné par le code : un motif original par couleur.
+var _pagnes := {}
+
+func _pagne(fond: Color) -> StandardMaterial3D:
+    if _pagnes.has(fond):
+        return _pagnes[fond]
+    var image := Image.create(64, 64, true, Image.FORMAT_RGB8)
+    var motif := Color.from_hsv(fmod(fond.h + 0.5, 1.0), 0.8, 0.95)
+    for x in 64:
+        for y in 64:
+            var d := Vector2(x % 32 - 16, y % 32 - 16).length()
+            var c := fond
+            if d < 4.0 or (d > 9.0 and d < 12.0):
+                c = motif
+            elif (x + y) % 16 < 2:
+                c = Color(0.98, 0.85, 0.3)
+            image.set_pixel(x, y, c)
+    image.generate_mipmaps()
+    var m := StandardMaterial3D.new()
+    m.albedo_texture = ImageTexture.create_from_image(image)
+    m.uv1_scale = Vector3(3, 2, 1)
+    _pagnes[fond] = m
+    return m
+
+
+func _rond(parent: Node3D, rayon: float, longueur: float, pos: Vector3, color: Color, tissu: Material = null) -> MeshInstance3D:
+    var mi := MeshInstance3D.new()
+    var mesh := CapsuleMesh.new()
+    mesh.radius = rayon
+    mesh.height = maxf(longueur, rayon * 2.0)
+    mesh.radial_segments = 10
+    mesh.rings = 3
+    mi.mesh = mesh
+    mi.material_override = tissu if tissu else LP.material(color)
+    mi.position = pos
+    parent.add_child(mi)
+    return mi
+
+
+func _membre(parent: Node3D, pos: Vector3, rayon: float, longueur: float, color: Color) -> Node3D:
+    var joint := Node3D.new()
+    joint.position = pos
+    parent.add_child(joint)
+    _rond(joint, rayon, longueur + rayon, Vector3(0, -longueur / 2.0, 0), color)
+    return joint
+
+
 func _dancer(pos: Vector3, shirt: Color) -> void:
     var corps := StaticBody3D.new()
     corps.position = pos
@@ -127,16 +174,47 @@ func _dancer(pos: Vector3, shirt: Color) -> void:
     var hips := Node3D.new()
     hips.position.y = 0.85
     root.add_child(hips)
-    hips.add_child(LP.box(Vector3(0.45, 0.65, 0.28), shirt, Vector3(0, 0.35, 0)))
-    hips.add_child(LP.sphere(0.21, SKIN, Vector3(0, 0.92, 0)))
+    var femme := _dancers.size() % 2 == 0
+    var tissu := _pagne(shirt)
+    var pantalon := Color(0.14, 0.15, 0.22)
+
+    var buste := _rond(hips, 0.2, 0.68, Vector3(0, 0.37, 0), shirt, tissu)
+    buste.scale = Vector3(1.1, 1.0, 0.75)
+    _rond(hips, 0.065, 0.18, Vector3(0, 0.74, 0), SKIN)
+    hips.add_child(LP.sphere(0.165, SKIN, Vector3(0, 0.93, 0), 14))
+    for oeil in [-0.06, 0.06]:
+        hips.add_child(LP.sphere(0.022, Color(0.06, 0.04, 0.03), Vector3(oeil, 0.95, 0.152), 6))
+    if femme:
+        var foulard := _rond(hips, 0.17, 0.36, Vector3(0, 1.08, -0.03), shirt, tissu)
+        foulard.rotation.x = -0.35
+        var jupe := MeshInstance3D.new()
+        var cone := CylinderMesh.new()
+        cone.top_radius = 0.19
+        cone.bottom_radius = 0.3
+        cone.height = 0.55
+        cone.radial_segments = 12
+        jupe.mesh = cone
+        jupe.material_override = tissu
+        jupe.position.y = -0.18
+        hips.add_child(jupe)
+    else:
+        hips.add_child(LP.sphere(0.168, Color(0.04, 0.03, 0.03), Vector3(0, 0.99, -0.035), 12))
+        _rond(hips, 0.19, 0.4, Vector3(0, 0.02, 0), pantalon).scale = Vector3(1.05, 0.7, 0.75)
+
     var arms: Array = []
     var elbows: Array = []
     var legs: Array = []
     for side in [-1.0, 1.0]:
-        var arm := _joint(hips, Vector3(side * 0.31, 0.65, 0), Vector3(0.13, 0.34, 0.13), shirt)
-        elbows.append(_joint(arm, Vector3(0, -0.34, 0), Vector3(0.11, 0.34, 0.11), SKIN))
+        var arm := _membre(hips, Vector3(side * 0.28, 0.6, 0), 0.07, 0.3, shirt)
+        arm.get_child(0).material_override = tissu
+        var coude := _membre(arm, Vector3(0, -0.31, 0), 0.052, 0.3, SKIN)
+        coude.add_child(LP.sphere(0.065, SKIN, Vector3(0, -0.34, 0), 8))
+        elbows.append(coude)
         arms.append(arm)
-        legs.append(_joint(hips, Vector3(side * 0.13, 0, 0), Vector3(0.18, 0.85, 0.2), Color(0.14, 0.15, 0.22)))
+        var jambe := _membre(hips, Vector3(side * 0.11, 0, 0), 0.075, 0.78, SKIN if femme else pantalon)
+        var pied := LP.box(Vector3(0.14, 0.09, 0.26), Color(0.07, 0.05, 0.04), Vector3(0, -0.8, 0.05))
+        jambe.add_child(pied)
+        legs.append(jambe)
     _dancers.append([root, hips, arms, elbows, legs])
 
 
